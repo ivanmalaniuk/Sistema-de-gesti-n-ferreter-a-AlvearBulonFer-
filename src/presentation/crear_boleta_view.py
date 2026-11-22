@@ -1,6 +1,6 @@
 import math
 import customtkinter as ctk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 from PIL import Image
 from decimal import Decimal, InvalidOperation
 from datetime import date, timedelta
@@ -8,9 +8,24 @@ import os
 
 from src.application.product_service import ProductService
 from src.presentation.pdf_boleta import generate_boleta_pdf
-from src.presentation.wheel_scroll import register_scrollable
 
 RESOURCES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "recursos")
+
+# Columnas del resultado de busqueda: (id interno, titulo, ancho)
+_SEARCH_COLUMNS = (
+    ("name", "Producto", 320),
+    ("price", "Precio", 120),
+    ("supplier", "Proveedor", 150),
+)
+
+# Columnas de los items de la boleta: (id interno, titulo, ancho)
+_ITEM_COLUMNS = (
+    ("item", "Item", 50),
+    ("name", "Producto", 320),
+    ("qty", "Cantidad", 90),
+    ("price", "P. Unitario", 110),
+    ("total", "Total", 110),
+)
 
 
 class CrearBoletaView(ctk.CTkFrame):
@@ -18,7 +33,9 @@ class CrearBoletaView(ctk.CTkFrame):
         super().__init__(master)
         self._product_service = product_service
         self._items = []
-        self._total_labels = []
+        self._items_by_iid = {}  # iid del Treeview -> indice en self._items
+        self._result_products = {}  # iid del Treeview -> Product
+        self._selected_index = None
         self._build_ui()
 
     def _build_ui(self):
@@ -61,6 +78,7 @@ class CrearBoletaView(ctk.CTkFrame):
         # === SECCION DE BUSQUEDA ===
         search_frame = ctk.CTkFrame(self)
         search_frame.pack(fill="x", padx=20, pady=5)
+        search_frame.grid_columnconfigure(5, weight=1)
 
         ctk.CTkLabel(search_frame, text="Agregar producto:").grid(
             row=0, column=0, padx=5, pady=5, sticky="w"
@@ -81,32 +99,83 @@ class CrearBoletaView(ctk.CTkFrame):
         )
         self._add_manual_btn.grid(row=0, column=4, padx=5, pady=5)
 
-        self._search_results = ctk.CTkScrollableFrame(search_frame, height=120)
-        self._search_results.grid(row=1, column=0, columnspan=6, sticky="ew", pady=2, padx=5)
-        register_scrollable(self._search_results)
+        results_wrap = ctk.CTkFrame(search_frame)
+        results_wrap.grid(row=1, column=0, columnspan=6, sticky="ew", pady=2, padx=5)
+
+        self._search_results_tree = ttk.Treeview(
+            results_wrap,
+            columns=[c[0] for c in _SEARCH_COLUMNS],
+            show="headings",
+            selectmode="browse",
+            height=5,
+        )
+        for col_id, title, width in _SEARCH_COLUMNS:
+            self._search_results_tree.heading(col_id, text=title)
+            self._search_results_tree.column(col_id, width=width, anchor="w", stretch=True)
+        self._search_results_tree.tag_configure("old", foreground="#c62828")
+        self._search_results_tree.bind("<<TreeviewSelect>>", self._on_result_select)
+
+        results_scroll = ttk.Scrollbar(
+            results_wrap, orient="vertical", command=self._search_results_tree.yview
+        )
+        self._search_results_tree.configure(yscrollcommand=results_scroll.set)
+        self._search_results_tree.pack(side="left", fill="both", expand=True)
+        results_scroll.pack(side="right", fill="y")
+
+        self._search_info_label = ctk.CTkLabel(
+            search_frame, text="", font=("Arial", 10, "italic"),
+        )
+        self._search_info_label.grid(row=2, column=0, columnspan=5, sticky="w", padx=5)
+
+        self._add_result_btn = ctk.CTkButton(
+            search_frame, text="Agregar seleccionado", state="disabled",
+            command=self._add_selected_result, width=150, height=28,
+            font=("Arial", 11), fg_color="#1565c0",
+        )
+        self._add_result_btn.grid(row=2, column=5, padx=5, pady=3, sticky="e")
 
         # === TABLA DE ITEMS ===
         table_frame = ctk.CTkFrame(self)
         table_frame.pack(fill="both", expand=True, padx=20, pady=2)
 
-        _W = [36, 1, 80, 110, 110, 35]
-        _H = ["Item", "Producto", "Cantidad", "P. Unitario", "Total", ""]
-        hdr = ctk.CTkFrame(table_frame)
-        hdr.pack(fill="x", pady=2)
-        for h, w in zip(_H, _W):
-            kw = dict(text=h, font=("Arial", 11, "bold"), anchor="w")
-            if w == 1:
-                ctk.CTkLabel(hdr, **kw).pack(side="left", padx=3, fill="x", expand=True)
-            else:
-                ctk.CTkLabel(hdr, width=w, **kw).pack(side="left", padx=3)
+        # Formulario de edicion del item seleccionado
+        edit_form = ctk.CTkFrame(table_frame)
+        edit_form.pack(fill="x", pady=(2, 4))
+        edit_form.grid_columnconfigure(1, weight=1)
 
-        self._items_container = ctk.CTkScrollableFrame(table_frame)
-        self._items_container.pack(fill="both", expand=True, pady=2)
-        register_scrollable(self._items_container)
+        ctk.CTkLabel(
+            edit_form, text="Editar item seleccionado:", font=("Arial", 12, "bold"),
+        ).grid(row=0, column=0, columnspan=8, sticky="w", padx=5, pady=(3, 0))
 
-        # === TOTAL + BOTONES ===
-        bottom = ctk.CTkFrame(self)
-        bottom.pack(fill="x", padx=20, pady=5)
+        ctk.CTkLabel(edit_form, text="Producto:").grid(row=1, column=0, padx=5, pady=3, sticky="w")
+        self._edit_name_entry = ctk.CTkEntry(edit_form, font=("Arial", 11))
+        self._edit_name_entry.grid(row=1, column=1, padx=5, pady=3, sticky="ew")
+
+        ctk.CTkLabel(edit_form, text="Cantidad:").grid(row=1, column=2, padx=5, pady=3, sticky="w")
+        self._edit_qty_entry = ctk.CTkEntry(edit_form, width=80, font=("Arial", 11))
+        self._edit_qty_entry.grid(row=1, column=3, padx=5, pady=3, sticky="w")
+
+        ctk.CTkLabel(edit_form, text="P. Unitario:").grid(row=1, column=4, padx=5, pady=3, sticky="w")
+        self._edit_price_entry = ctk.CTkEntry(edit_form, width=110, font=("Arial", 11))
+        self._edit_price_entry.grid(row=1, column=5, padx=5, pady=3, sticky="w")
+
+        self._apply_btn = ctk.CTkButton(
+            edit_form, text="Aplicar cambios", state="disabled",
+            command=self._apply_changes, width=130, height=28,
+            font=("Arial", 11), fg_color="#1565c0",
+        )
+        self._apply_btn.grid(row=1, column=6, padx=5, pady=3)
+
+        self._remove_btn = ctk.CTkButton(
+            edit_form, text="Eliminar seleccionado", state="disabled",
+            command=self._remove_selected, width=150, height=28,
+            font=("Arial", 11), fg_color="#c62828",
+        )
+        self._remove_btn.grid(row=1, column=7, padx=5, pady=3)
+
+        # Barra de acciones inferior: se empaqueta ANTES del Treeview expansible.
+        bottom = ctk.CTkFrame(table_frame, fg_color="transparent")
+        bottom.pack(side="bottom", fill="x", pady=(4, 2))
 
         self._total_label = ctk.CTkLabel(
             bottom, text="Total: $0.00", font=("Arial", 18, "bold"),
@@ -127,6 +196,27 @@ class CrearBoletaView(ctk.CTkFrame):
         self._export_btn.pack(side="right", padx=8)
         self._export_btn.configure(state="disabled")
 
+        tree_wrap = ctk.CTkFrame(table_frame)
+        tree_wrap.pack(fill="both", expand=True, pady=2)
+
+        self._items_tree = ttk.Treeview(
+            tree_wrap,
+            columns=[c[0] for c in _ITEM_COLUMNS],
+            show="headings",
+            selectmode="browse",
+        )
+        for col_id, title, width in _ITEM_COLUMNS:
+            self._items_tree.heading(col_id, text=title)
+            self._items_tree.column(col_id, width=width, anchor="w", stretch=True)
+        self._items_tree.bind("<<TreeviewSelect>>", self._on_item_select)
+
+        items_scroll = ttk.Scrollbar(
+            tree_wrap, orient="vertical", command=self._items_tree.yview
+        )
+        self._items_tree.configure(yscrollcommand=items_scroll.set)
+        self._items_tree.pack(side="left", fill="both", expand=True)
+        items_scroll.pack(side="right", fill="y")
+
         # === FOOTER (estatico para referencia) ===
         footer_frame = ctk.CTkFrame(self, fg_color="#f5f5f5", height=50)
         footer_frame.pack(fill="x", padx=20, pady=5)
@@ -146,15 +236,23 @@ class CrearBoletaView(ctk.CTkFrame):
             self._otto_ctk = ctk.CTkImage(pil_otto, size=pil_otto.size)
             ctk.CTkLabel(footer_frame, image=self._otto_ctk, text="").pack(side="right", padx=10)
 
+        self._render_items()
+
     # ---- Busqueda ----
 
     def _on_search(self, event=None):
         query = self._search_entry.get().strip()
-        for w in self._search_results.winfo_children():
-            w.destroy()
+        self._clear_results()
         if not query:
             return
         self._do_search(query)
+
+    def _clear_results(self):
+        for iid in self._search_results_tree.get_children():
+            self._search_results_tree.delete(iid)
+        self._result_products.clear()
+        self._search_info_label.configure(text="")
+        self._add_result_btn.configure(state="disabled")
 
     def _do_search(self, query):
         current = self._search_entry.get().strip()
@@ -162,26 +260,39 @@ class CrearBoletaView(ctk.CTkFrame):
             return
         matches = self._product_service.search_products(query)
         if not matches:
-            ctk.CTkLabel(
-                self._search_results,
-                text="Sin resultados", font=("Arial", 10, "italic"),
-            ).pack(pady=5)
+            self._search_info_label.configure(text="Sin resultados")
             self._search_entry.focus_set()
             return
         cutoff = date.today() - timedelta(days=61)
         for product in matches[:15]:
-            is_old = product.list_date < cutoff
-            btn = ctk.CTkButton(
-                self._search_results,
-                text=f"{product.name}  |  ${product.selling_price:,.2f}  |  {product.supplier}",
-                anchor="w",
-                fg_color="transparent",
-                text_color=("#c62828", "#ef5350") if is_old else ("black", "white"),
-                hover_color=("#e0e0e0", "#333333"),
-                command=lambda p=product: self._add_from_catalog(p),
+            tags = ("old",) if product.list_date < cutoff else ()
+            iid = self._search_results_tree.insert(
+                "",
+                "end",
+                values=(
+                    product.name,
+                    f"${product.selling_price:,.2f}",
+                    product.supplier,
+                ),
+                tags=tags,
             )
-            btn.pack(fill="x", pady=1)
+            self._result_products[iid] = product
         self._search_entry.focus_set()
+
+    def _on_result_select(self, event=None):
+        selection = self._search_results_tree.selection()
+        tiene_producto = bool(selection) and selection[0] in self._result_products
+        self._add_result_btn.configure(
+            state="normal" if tiene_producto else "disabled"
+        )
+
+    def _add_selected_result(self):
+        selection = self._search_results_tree.selection()
+        if not selection:
+            return
+        product = self._result_products.get(selection[0])
+        if product is not None:
+            self._add_from_catalog(product)
 
     # ---- Agregar items ----
 
@@ -192,8 +303,7 @@ class CrearBoletaView(ctk.CTkFrame):
             "unit_price": product.selling_price,
         })
         self._search_entry.delete(0, "end")
-        for w in self._search_results.winfo_children():
-            w.destroy()
+        self._clear_results()
         self._render_items()
 
     def _add_manual(self):
@@ -212,96 +322,107 @@ class CrearBoletaView(ctk.CTkFrame):
     # ---- Render items ----
 
     def _render_items(self):
-        for w in self._items_container.winfo_children():
-            w.destroy()
-        self._total_labels.clear()
+        for iid in self._items_tree.get_children():
+            self._items_tree.delete(iid)
+        self._items_by_iid.clear()
 
         grand_total = Decimal("0")
         for idx, item in enumerate(self._items):
             total = item["qty"] * item["unit_price"]
             grand_total += total
-
-            row = ctk.CTkFrame(self._items_container)
-            row.pack(fill="x", pady=1)
-
-            ctk.CTkLabel(row, width=36, text=str(idx + 1), anchor="w").pack(side="left", padx=3)
-
-            name_entry = ctk.CTkEntry(row, font=("Arial", 11))
-            name_entry.pack(side="left", padx=3, fill="x", expand=True)
-            name_entry.insert(0, item["name"])
-            name_entry.bind("<FocusOut>", lambda e, i=idx: self._on_field_change(i, "name", e.widget))
-
-            qty_entry = ctk.CTkEntry(row, width=80, font=("Arial", 11))
-            qty_entry.pack(side="left", padx=3)
-            qty_entry.insert(0, str(item["qty"]))
-            qty_entry.bind("<FocusOut>", lambda e, i=idx: self._on_qty_change(i, e.widget))
-            qty_entry.bind("<Return>", lambda e, i=idx: self._on_qty_change(i, e.widget))
-
-            price_text = f"${item['unit_price']:,.2f}" if item["unit_price"] else "0"
-            price_entry = ctk.CTkEntry(row, width=110, font=("Arial", 11))
-            price_entry.pack(side="left", padx=3)
-            price_entry.insert(0, price_text)
-            price_entry.bind("<FocusOut>", lambda e, i=idx: self._on_price_change(i, e.widget))
-            price_entry.bind("<Return>", lambda e, i=idx: self._on_price_change(i, e.widget))
-
-            total_lbl = ctk.CTkLabel(row, width=110, text=f"${total:,.2f}", anchor="e", font=("Arial", 11, "bold"))
-            total_lbl.pack(side="left", padx=3)
-            self._total_labels.append(total_lbl)
-
-            ctk.CTkButton(
-                row, text="X", width=35, fg_color="#c62828",
-                command=lambda i=idx: self._remove_item(i),
-            ).pack(side="right", padx=3)
+            iid = self._items_tree.insert(
+                "",
+                "end",
+                values=(
+                    idx + 1,
+                    item["name"],
+                    str(item["qty"]),
+                    f"${item['unit_price']:,.2f}",
+                    f"${total:,.2f}",
+                ),
+            )
+            self._items_by_iid[iid] = idx
 
         self._total_label.configure(text=f"Total: ${grand_total:,.2f}")
         self._export_btn.configure(state="normal" if self._items else "disabled")
+        self._clear_edit_form()
+
+    def _on_item_select(self, event=None):
+        selection = self._items_tree.selection()
+        idx = self._items_by_iid.get(selection[0]) if selection else None
+        if idx is None or not (0 <= idx < len(self._items)):
+            self._clear_edit_form()
+            return
+        self._selected_index = idx
+        item = self._items[idx]
+        self._edit_name_entry.delete(0, "end")
+        self._edit_name_entry.insert(0, item["name"])
+        self._edit_qty_entry.delete(0, "end")
+        self._edit_qty_entry.insert(0, str(item["qty"]))
+        self._edit_price_entry.delete(0, "end")
+        self._edit_price_entry.insert(0, f"${item['unit_price']:,.2f}")
+        self._apply_btn.configure(state="normal")
+        self._remove_btn.configure(state="normal")
+
+    def _clear_edit_form(self):
+        self._selected_index = None
+        self._edit_name_entry.delete(0, "end")
+        self._edit_qty_entry.delete(0, "end")
+        self._edit_price_entry.delete(0, "end")
+        self._apply_btn.configure(state="disabled")
+        self._remove_btn.configure(state="disabled")
 
     # ---- Edicion de campos ----
 
-    def _on_field_change(self, idx, field, widget):
-        if 0 <= idx < len(self._items):
-            self._items[idx][field] = widget.get().strip()
+    def _apply_changes(self):
+        idx = self._selected_index
+        if idx is None or not (0 <= idx < len(self._items)):
+            return
+        item = self._items[idx]
+        name = self._edit_name_entry.get().strip()
+        if name:
+            item["name"] = name
+        else:
+            self._edit_name_entry.delete(0, "end")
+            self._edit_name_entry.insert(0, item["name"])
+        item["qty"] = self._read_qty(self._edit_qty_entry, item["qty"])
+        item["unit_price"] = self._read_price(
+            self._edit_price_entry, item["unit_price"]
+        )
+        self._render_items()
 
-    def _on_qty_change(self, idx, widget):
-        if 0 <= idx < len(self._items):
-            try:
-                qty = Decimal(widget.get().replace(",", "."))
-                if qty < 0:
-                    qty = Decimal("0")
-                self._items[idx]["qty"] = qty
-            except Exception:
-                widget.delete(0, "end")
-                widget.insert(0, str(self._items[idx]["qty"]))
-            self._recalc_row(idx)
+    def _read_qty(self, widget, previous):
+        raw = widget.get().replace(",", ".").strip()
+        try:
+            qty = Decimal(raw)
+        except (InvalidOperation, ValueError):
+            widget.delete(0, "end")
+            widget.insert(0, str(previous))
+            return previous
+        if qty < 0:
+            qty = Decimal("0")
+        return qty
 
-    def _on_price_change(self, idx, widget):
-        if 0 <= idx < len(self._items):
-            raw = widget.get().replace("$", "").replace(",", "").strip()
-            try:
-                price = Decimal(raw)
-                if price < 0:
-                    price = Decimal("0")
-                self._items[idx]["unit_price"] = price
-                widget.delete(0, "end")
-                widget.insert(0, f"${price:,.2f}")
-            except Exception:
-                widget.delete(0, "end")
-                widget.insert(0, f"${self._items[idx]['unit_price']:,.2f}")
-            self._recalc_row(idx)
+    def _read_price(self, widget, previous):
+        raw = widget.get().replace("$", "").replace(",", "").strip()
+        try:
+            price = Decimal(raw)
+        except (InvalidOperation, ValueError):
+            widget.delete(0, "end")
+            widget.insert(0, f"${previous:,.2f}")
+            return previous
+        if price < 0:
+            price = Decimal("0")
+        widget.delete(0, "end")
+        widget.insert(0, f"${price:,.2f}")
+        return price
 
-    def _recalc_row(self, idx):
-        if 0 <= idx < len(self._items):
-            item = self._items[idx]
-            total = item["qty"] * item["unit_price"]
-            if idx < len(self._total_labels):
-                self._total_labels[idx].configure(text=f"${total:,.2f}")
-            grand = sum(it["qty"] * it["unit_price"] for it in self._items)
-            self._total_label.configure(text=f"Total: ${grand:,.2f}")
-
-    def _remove_item(self, idx):
-        if 0 <= idx < len(self._items):
-            self._items.pop(idx)
-            self._render_items()
+    def _remove_selected(self):
+        idx = self._selected_index
+        if idx is None or not (0 <= idx < len(self._items)):
+            return
+        self._items.pop(idx)
+        self._render_items()
 
     def _clear_all(self):
         self._items.clear()
