@@ -18,8 +18,6 @@ de repositorios o servicios directamente.
 
 import sys
 import os
-import tkinter
-from tkinter import messagebox
 
 # Asegurar que el directorio raiz esta en sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,14 +41,12 @@ from src.application.missing_item_service import MissingItemService
 from src.presentation.app import App
 
 
-def construir_app():
+def _crear_servicios():
     """
-    Ensambla el grafo de dependencias y crea la ventana (Composition Root).
+    Crea repositorios y servicios de aplicacion (Composition Root).
 
-    Devuelve la App ya construida pero SIN iniciar mainloop, para que
-    main() y herramientas de medicion compartan el mismo ensamblado.
+    Lo comparten la interfaz Tkinter actual y la migracion a PySide6.
     """
-
     # 1. Asegurar que la base de datos y tablas existen
     init_db()
 
@@ -71,6 +67,29 @@ def construir_app():
     list_service = ListService(product_repo, uploaded_list_repo)
     missing_service = MissingItemService(missing_repo)
 
+    return {
+        "product_service": product_service,
+        "sale_service": sale_service,
+        "expense_service": expense_service,
+        "report_service": report_service,
+        "list_service": list_service,
+        "settings_service": settings_service,
+        "missing_service": missing_service,
+    }
+
+
+def construir_app():
+    """
+    Ensambla el grafo de dependencias y crea la ventana Tkinter.
+
+    Devuelve la App ya construida pero SIN iniciar mainloop, para que
+    main() y herramientas de medicion compartan el mismo ensamblado.
+    """
+    from src.presentation.app import App
+
+    servicios = _crear_servicios()
+    settings_service = servicios["settings_service"]
+
     # Backup automatico al cerrar: lee la configuracion y copia la base.
     # Si falla, App._on_close lo registra pero igual cierra la aplicacion.
     def _hacer_backup():
@@ -80,23 +99,19 @@ def construir_app():
             settings_service.get_backup_keep(),
         )
 
-    # 4. Crear y lanzar la interfaz grafica (inyectando servicios)
-    app = App(
-        product_service=product_service,
-        sale_service=sale_service,
-        expense_service=expense_service,
-        report_service=report_service,
-        list_service=list_service,
-        settings_service=settings_service,
-        missing_service=missing_service,
-        backup_on_close=_hacer_backup,
-    )
-
-    return app
+    return App(**servicios, backup_on_close=_hacer_backup)
 
 
 def main():
-    """Punto de entrada: ensambla la app, avisa del entorno y lanza la GUI."""
+    """Punto de entrada: con --qt abre PySide6; sin flag abre la app Tkinter."""
+
+    if "--qt" in sys.argv[1:]:
+        from src.presentation.qt_app import ejecutar
+
+        sys.exit(ejecutar(_crear_servicios()))
+
+    import tkinter
+    from tkinter import messagebox
 
     app = construir_app()
 

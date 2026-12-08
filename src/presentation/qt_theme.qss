@@ -1,0 +1,150 @@
+/* Hoja de estilos unica de la interfaz PySide6.
+   Los valores de la paleta los reemplaza qt_theme.py con el tema activo.
+   Las vistas no definen colores propios: usan objectName o propiedades. */
+
+QWidget {
+    color: $texto;
+    background: transparent;
+}
+
+QMainWindow, QWidget#fondo, QStackedWidget {
+    background: $fondo;
+}
+
+QFrame#tarjeta {
+    background: $superficie;
+    border: 1px solid $borde;
+    border-radius: 14px;
+}
+
+QLabel#tituloPantalla {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+QLabel#subtitulo {
+    font-size: 14px;
+    color: $texto_suave;
+}
+
+QPushButton {
+    background: $superficie;
+    color: $texto;
+    border: 1px solid $borde;
+    border-radius: 10px;
+    padding: 10px 18px;
+}
+
+QPushButton:hover {
+    border-color: $primario;
+}
+
+QPushButton[primario="true"] {
+    background: $primario;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 28px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+QPushButton[primario="true"]:hover {
+    background: $primario_hover;
+}
+
+QLineEdit, QComboBox {
+    background: $superficie;
+    color: $texto;
+    border: 1px solid $borde;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 16px;
+    selection-background-color: $primario;
+    selection-color: #FFFFFF;
+}
+
+QLineEdit:focus, QComboBox:focus {
+    border: 2px solid $primario;
+}
+
+QLineEdit[busqueda="true"] {
+    font-size: 18px;
+    padding: 16px 18px;
+    border-radius: 12px;
+}
+
+QTableView {
+    background: $superficie;
+    alternate-background-color: $alterna;
+    color: $texto;
+    border: 1px solid $borde;
+    border-radius: 10px;
+    gridline-color: $borde;
+    selection-background-color: $primario;
+    selection-color: #FFFFFF;
+}
+
+QHeaderView::section {
+    background: $superficie;
+    color: $texto_suave;
+    border: none;
+    border-bottom: 1px solid $borde;
+    padding: 10px;
+    font-weight: 600;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: $borde;
+    border-radius: 5px;
+    min-height: 30px;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QToolTip {
+    background: $barra;
+    color: $barra_texto;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+/* Barra lateral: siempre oscura, en ambos temas. */
+
+QFrame#barraLateral {
+    background: $barra;
+    border: none;
+    border-right: 1px solid $barra_borde;
+}
+
+QPushButton#botonLateral {
+    background: transparent;
+    color: $barra_texto;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: left;
+}
+
+QPushButton#botonLateral:hover {
+    background: $barra_hover;
+}
+
+QPushButton#botonLateral:checked {
+    background: $primario;
+    color: #FFFFFF;
+}
+
+QLabel#leyendaNavegacion {
+    color: $barra_texto_suave;
+    font-size: 12px;
+}
