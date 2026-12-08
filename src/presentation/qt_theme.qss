@@ -27,6 +27,12 @@ QLabel#subtitulo {
     color: $texto_suave;
 }
 
+QLabel#totalVenta {
+    font-size: 22px;
+    font-weight: 600;
+    color: $exito;
+}
+
 QPushButton {
     background: $superficie;
     color: $texto;

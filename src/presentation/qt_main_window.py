@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_register_sale_view import PantallaRegistrarVenta
 from src.presentation.qt_theme import aplicar_tema
 
 RUTA_ICONOS = Path(__file__).with_name("recursos") / "iconos"
@@ -222,8 +223,10 @@ class VentanaPrincipal(QMainWindow):
         existente = self._creadas.get(clave)
         if existente is not None:
             return existente
-        titulo = PANTALLAS[clave][0]
-        pantalla = PantallaPlaceholder(titulo)
+        if clave == "venta":
+            pantalla = PantallaRegistrarVenta(self._servicios)
+        else:
+            pantalla = PantallaPlaceholder(PANTALLAS[clave][0])
         self._creadas[clave] = pantalla
         self._paginas.addWidget(pantalla)
         return pantalla
