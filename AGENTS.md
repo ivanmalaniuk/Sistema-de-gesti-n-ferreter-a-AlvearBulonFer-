@@ -187,6 +187,7 @@ Límites:
 - 2026-11-22 — Crear boleta migrada a `ttk.Treeview` y `wheel_scroll.py` eliminado (issue #23): 73 tests.
 - 2026-12-07 — Plan de migración a PySide6: tag `v1-tkinter`, rama larga `migracion-pyside6`, reglas de PR y criterio de mezcla (§13): 74 tests.
 - 2026-12-07 — Base PySide6 (issue #27): ventana con barra lateral colapsable, tema QSS centralizado, carga de pantallas por etapas y `python main.py --qt`: 75 tests.
+- 2026-12-07 — Pantalla Registrar Venta en PySide6 (issue #28): búsqueda con autocompletado, `QTableView` de ítems y atajos Ctrl+F / Ctrl+Enter / F2: 79 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
@@ -202,6 +203,7 @@ Límites:
 ## 13. Migración PySide6 (rama larga `migracion-pyside6`)
 
 Estado: en curso. La app con Tkinter/CustomTkinter sigue siendo la principal hasta el issue 9.
+Registrar Venta (issue #28) ya es la pantalla real en PySide6; el resto son provisorias.
 
 **Volver atrás**
 - `git switch main` deja la app Tkinter funcionando (la migración no se mezcla hasta el final).
