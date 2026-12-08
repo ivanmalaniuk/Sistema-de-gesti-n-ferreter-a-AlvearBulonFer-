@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 from src.presentation.qt_expense_view import PantallaRegistrarGasto
 from src.presentation.qt_products_view import PantallaProductos
 from src.presentation.qt_register_sale_view import PantallaRegistrarVenta
+from src.presentation.qt_reports_view import PantallaReportes
 from src.presentation.qt_theme import aplicar_tema
 
 RUTA_ICONOS = Path(__file__).with_name("recursos") / "iconos"
@@ -231,6 +232,8 @@ class VentanaPrincipal(QMainWindow):
             pantalla = PantallaProductos(self._servicios)
         elif clave == "gasto":
             pantalla = PantallaRegistrarGasto(self._servicios)
+        elif clave == "reportes":
+            pantalla = PantallaReportes(self._servicios)
         else:
             pantalla = PantallaPlaceholder(PANTALLAS[clave][0])
         self._creadas[clave] = pantalla
