@@ -34,12 +34,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_boleta_view import PantallaCrearBoleta
+from src.presentation.qt_compare_markets_view import PantallaCompararMercados
 from src.presentation.qt_expense_view import PantallaRegistrarGasto
 from src.presentation.qt_load_list_view import PantallaCargarLista
-from src.presentation.qt_products_view import PantallaProductos
 from src.presentation.qt_missing_view import PantallaFaltantes
+from src.presentation.qt_products_view import PantallaProductos
 from src.presentation.qt_register_sale_view import PantallaRegistrarVenta
 from src.presentation.qt_reports_view import PantallaReportes
+from src.presentation.qt_sales_history_view import PantallaHistorialVentas
 from src.presentation.qt_theme import aplicar_tema
 
 RUTA_ICONOS = Path(__file__).with_name("recursos") / "iconos"
@@ -240,6 +243,12 @@ class VentanaPrincipal(QMainWindow):
             pantalla = PantallaFaltantes(self._servicios)
         elif clave == "cargar":
             pantalla = PantallaCargarLista(self._servicios)
+        elif clave == "historial":
+            pantalla = PantallaHistorialVentas(self._servicios)
+        elif clave == "boleta":
+            pantalla = PantallaCrearBoleta(self._servicios)
+        elif clave == "mercados":
+            pantalla = PantallaCompararMercados(self._servicios)
         else:
             pantalla = PantallaPlaceholder(PANTALLAS[clave][0])
         self._creadas[clave] = pantalla
