@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_expense_view import PantallaRegistrarGasto
 from src.presentation.qt_products_view import PantallaProductos
 from src.presentation.qt_register_sale_view import PantallaRegistrarVenta
 from src.presentation.qt_theme import aplicar_tema
@@ -228,6 +229,8 @@ class VentanaPrincipal(QMainWindow):
             pantalla = PantallaRegistrarVenta(self._servicios)
         elif clave == "productos":
             pantalla = PantallaProductos(self._servicios)
+        elif clave == "gasto":
+            pantalla = PantallaRegistrarGasto(self._servicios)
         else:
             pantalla = PantallaPlaceholder(PANTALLAS[clave][0])
         self._creadas[clave] = pantalla
