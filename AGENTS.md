@@ -2,7 +2,7 @@
 
 > Leer este archivo completo al iniciar la sesión. Es la fuente de verdad del proyecto.
 > `CONTEXT.md` es documentación histórica para humanos: NO leerlo salvo que se pida. Si difieren, manda este archivo.
-> Última actualización: 2026-11-22
+> Última actualización: 2026-12-07
 
 ## 1. Qué es
 
@@ -25,6 +25,7 @@ Repo: https://github.com/ivanmalaniuk/Sistema-de-gesti-n-ferreter-a-AlvearBulonF
 - **Usuario final**: el encargado del negocio, un solo usuario, un solo equipo, uso diario (ventas al mostrador, gastos, listas de precios del proveedor, reportes mensuales).
 - **Empaquetado a Windows** (cuando toque): PyInstaller en modo `--onedir`, NO `--onefile` (onefile se descomprime en cada arranque y es lento en PC vieja).
 - Verificar versión de Tk con `python -c "import tkinter; print(tkinter.TkVersion)"`.
+- Interfaz PySide6 en migración: se prueba con `python main.py --qt`; sin flag, `python main.py` sigue abriendo la app Tkinter.
 
 ## 4. Reglas de trabajo para el agente
 
@@ -63,6 +64,8 @@ src/domain/                  # entities.py (Product, SaleItem, Sale, Expense), i
 src/application/             # product_, sale_, expense_, report_, list_, settings_service.py
 src/infrastructure/          # database.py + un repositorio SQLite por entidad
 src/presentation/            # app.py, main_window.py, vistas por pestaña, settings_dialog.py, wheel_scroll.py
+src/presentation/qt_*.py     # interfaz PySide6 en migración (se abre con --qt)
+src/presentation/recursos/   # iconos SVG del tema PySide6
 tests/                       # un test por servicio (29 tests pasando a la fecha)
 ```
 
@@ -182,6 +185,7 @@ Límites:
 - 2026-11-22 — Empaquetado PyInstaller onedir (issue #9): spec con recursos y assets de CustomTkinter, base junto al ejecutable, BUILD.md: 72 tests.
 - 2026-11-22 — Fix: migración a centavos conserva FK huérfanas preexistentes y solo aborta ante violaciones nuevas (issue #18): 73 tests.
 - 2026-11-22 — Crear boleta migrada a `ttk.Treeview` y `wheel_scroll.py` eliminado (issue #23): 73 tests.
+- 2026-12-07 — Base PySide6 (issue #27): ventana con barra lateral colapsable, tema QSS centralizado, carga de pantallas por etapas y `python main.py --qt`: 75 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
