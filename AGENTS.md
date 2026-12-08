@@ -190,6 +190,7 @@ Límites:
 - 2026-12-07 — Pantalla Registrar Venta en PySide6 (issue #28): búsqueda con autocompletado, `QTableView` de ítems y atajos Ctrl+F / Ctrl+Enter / F2: 79 tests.
 - 2026-12-07 — Pantalla Productos en PySide6 (issue #29): tabla con búsqueda SQL + `LIMIT` y debounce, alta/edición/borrado vía `ProductService`: 83 tests.
 - 2026-12-07 — Pantalla Registrar Gasto en PySide6 (issue #30): formulario con validación y guardado vía `ExpenseService`: 86 tests.
+- 2026-12-07 — Pantalla Reportes en PySide6 (issue #31): selector mes/año, cuatro tarjetas y tabla con los indicadores vía `ReportService`: 89 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
@@ -205,7 +206,7 @@ Límites:
 ## 13. Migración PySide6 (rama larga `migracion-pyside6`)
 
 Estado: en curso. La app con Tkinter/CustomTkinter sigue siendo la principal hasta el issue 9.
-Registrar Venta (issue #28), Productos (issue #29) y Registrar Gasto (issue #30) ya son pantallas reales en PySide6; el resto son provisorias.
+Registrar Venta (issue #28), Productos (issue #29), Registrar Gasto (issue #30) y Reportes (issue #31) ya son pantallas reales en PySide6; el resto son provisorias.
 
 **Volver atrás**
 - `git switch main` deja la app Tkinter funcionando (la migración no se mezcla hasta el final).
