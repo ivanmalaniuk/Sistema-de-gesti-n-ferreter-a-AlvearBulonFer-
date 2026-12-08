@@ -185,6 +185,7 @@ Límites:
 - 2026-11-22 — Empaquetado PyInstaller onedir (issue #9): spec con recursos y assets de CustomTkinter, base junto al ejecutable, BUILD.md: 72 tests.
 - 2026-11-22 — Fix: migración a centavos conserva FK huérfanas preexistentes y solo aborta ante violaciones nuevas (issue #18): 73 tests.
 - 2026-11-22 — Crear boleta migrada a `ttk.Treeview` y `wheel_scroll.py` eliminado (issue #23): 73 tests.
+- 2026-12-07 — Plan de migración a PySide6: tag `v1-tkinter`, rama larga `migracion-pyside6`, reglas de PR y criterio de mezcla (§13): 74 tests.
 - 2026-12-07 — Base PySide6 (issue #27): ventana con barra lateral colapsable, tema QSS centralizado, carga de pantallas por etapas y `python main.py --qt`: 75 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
@@ -197,3 +198,38 @@ Límites:
 - [ ] TL5 Espejo Engram del documento ODD (bloqueado por identidad de proyecto).
 - [ ] TL6 Decidir el destino de `.atl/` y `odd/` (hoy sin rastrear).
 - [ ] TL7 PR de documentación con esta lista y los cambios en §7/§8/§11.
+
+## 13. Migración PySide6 (rama larga `migracion-pyside6`)
+
+Estado: en curso. La app con Tkinter/CustomTkinter sigue siendo la principal hasta el issue 9.
+
+**Volver atrás**
+- `git switch main` deja la app Tkinter funcionando (la migración no se mezcla hasta el final).
+- `git switch --detach v1-tkinter` da la versión exacta anterior a la migración (tag `v1-tkinter`).
+- La rama `migracion-pyside6` se puede borrar sin afectar a `main`.
+
+**Regla de PR (prevalece durante la migración)**
+- Todos los PR apuntan a `migracion-pyside6`, nunca a `main`: `gh pr create --base migracion-pyside6`.
+- Un issue = una rama `tipo/N-slug` desde `migracion-pyside6` = un PR chico.
+- GitHub no cierra issues al mezclar en una rama no principal: cerrarlos a mano.
+
+**Criterio para mezclar a main**
+- Todas las pantallas migradas, `python -m pytest tests/ -q` en verde y prueba manual del usuario en la PC del local.
+- Se hace con un único PR desde `migracion-pyside6` hacia `main`.
+
+**Diseño (centralizado en un solo archivo de tema; sin colores sueltos en las vistas)**
+- Barra lateral izquierda colapsable: angosta por defecto (solo íconos con tooltip), se expande al pasar el mouse con animación suave y se superpone al contenido sin empujarlo. La pestaña activa va resaltada en azul también en modo angosto.
+- Orden: Registrar Venta, Productos, Faltantes, Reportes, Registrar Gasto, Historial de ventas, Cargar Lista, Crear Boleta, Comparar mercados.
+- Oscuro por defecto, intercambiable a claro. Barra lateral oscura; contenido en gris muy claro con tarjetas blancas de esquinas redondeadas y sombra suave.
+- Una sola tipografía, tamaños consistentes, buen espaciado. Paleta corta: azul principal, grises, verde éxito, rojo error.
+- Botón principal grande y de color; búsqueda de producto grande, al frente y con autocompletado.
+- Tablas con `QTableView` (filas alternadas, encabezados limpios); nunca un widget por fila.
+- Atajos de teclado: buscar, agregar ítem, registrar venta.
+- Íconos SVG simples de un set libre; revisar la licencia antes de agregar cualquier librería y avisar.
+
+**Carga de pantallas**
+- Solo Registrar Venta existe antes de mostrar la ventana.
+- Con la ventana visible y sin bloquear la interfaz, se crean de a una (`QTimer.singleShot`): Productos, Reportes, Registrar Gasto y Faltantes.
+- Historial de ventas, Cargar Lista, Crear Boleta y Comparar mercados se crean al entrar por primera vez a la pestaña.
+- Toda pantalla creada se reutiliza; nunca se vuelve a crear. `openpyxl`/`xlrd` se importan solo al entrar a Cargar Lista.
+
