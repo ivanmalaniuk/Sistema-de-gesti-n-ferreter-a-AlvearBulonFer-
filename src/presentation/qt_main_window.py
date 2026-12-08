@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from src.presentation.qt_expense_view import PantallaRegistrarGasto
 from src.presentation.qt_products_view import PantallaProductos
+from src.presentation.qt_missing_view import PantallaFaltantes
 from src.presentation.qt_register_sale_view import PantallaRegistrarVenta
 from src.presentation.qt_reports_view import PantallaReportes
 from src.presentation.qt_theme import aplicar_tema
@@ -234,6 +235,8 @@ class VentanaPrincipal(QMainWindow):
             pantalla = PantallaRegistrarGasto(self._servicios)
         elif clave == "reportes":
             pantalla = PantallaReportes(self._servicios)
+        elif clave == "faltantes":
+            pantalla = PantallaFaltantes(self._servicios)
         else:
             pantalla = PantallaPlaceholder(PANTALLAS[clave][0])
         self._creadas[clave] = pantalla
