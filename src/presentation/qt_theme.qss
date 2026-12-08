@@ -33,6 +33,24 @@ QLabel#totalVenta {
     color: $exito;
 }
 
+QLabel#montoTarjeta, QLabel#montoExito, QLabel#montoError,
+QLabel#montoPrimario {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+QLabel#montoExito {
+    color: $exito;
+}
+
+QLabel#montoError {
+    color: $error;
+}
+
+QLabel#montoPrimario {
+    color: $primario;
+}
+
 QPushButton {
     background: $superficie;
     color: $texto;
