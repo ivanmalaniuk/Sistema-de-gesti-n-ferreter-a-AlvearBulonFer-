@@ -97,9 +97,9 @@ unit_price        = selling_price / unit_quantity
 | Problema | Causa | Estado / solución |
 |---|---|---|
 | Crash al iniciar (`bgerror ... invalid command name`) | `tkinterdnd2` incompatible con Tk 9.0 como clase base de `App` | Resuelto: `app.py` fuerza `ctk.CTk`. Drag & drop de archivos deshabilitado |
-| Rueda del ratón no scrolleaba | Handler de `CTkScrollableFrame` falla con Tk 9.0 | Resuelto con `wheel_scroll.py` (handler global). Se elimina al migrar a Treeview |
+| Rueda del ratón no scrolleaba | Handler de `CTkScrollableFrame` falla con Tk 9.0 | Resuelto: migración completa a `ttk.Treeview`; `wheel_scroll.py` eliminado (issue #23) |
 | Crash/lentitud en vista previa de listas | Cientos de `CTkLabel` | Resuelto: un solo label con resumen de texto |
-| Lentitud general en PC del local | CustomTkinter dibuja cada widget en Canvas; tablas con widgets por fila; versiones nuevas de Python/Tk | Parcial: productos, ítems de venta e historial ya usan `ttk.Treeview` + `LIMIT` + debounce (issue #5). Las 4 vistas restantes conservan `CTkScrollableFrame` y `wheel_scroll.py` |
+| Lentitud general en PC del local | CustomTkinter dibuja cada widget en Canvas; tablas con widgets por fila; versiones nuevas de Python/Tk | Resuelto en listas: todas las vistas usan `ttk.Treeview` + `LIMIT`/debounce donde aplica (issues #5, #22, #23) |
 | Sin respaldo de datos | No implementado | Resuelto (2026-11-13): backup automático al cerrar, API de sqlite3, carpeta/N configurables (issue #2) |
 | Aviso de entorno | Sin documentar ni avisar el desajuste Python/Tk | Resuelto (2026-11-19): `environment.py` avisa al arrancar si Python/Tk no son 3.12/3.13 + 8.6 (issue #3) |
 | Sin empaquetado para Windows | No había spec ni documentación de build | Resuelto (2026-11-22): spec `--onedir` + `BUILD.md`; base y backups junto al `.exe` (issue #9) |
@@ -135,7 +135,7 @@ unit_price        = selling_price / unit_quantity
    - Tres corridas el mismo día dieron 18,2 s / 136,8 s / 197,4 s de arranque: la máquina estaba con poca memoria libre (995 → 717 MB, ~3 GB de swap). Los números son **indicativos**, no una línea de base limpia.
    - Perfil (cProfile, misma máquina): ~92 % del tiempo de construcción se concentró en `SalesHistoryView` → `CTkScrollableFrame`/scrollbar. Apoya el ítem 4.
    - **Pendiente**: repetir la medición en la PC del local (Windows 11) con la app cerrada y la máquina en reposo.
-4. ~~Reemplazar listas de widgets por `ttk.Treeview` (productos, ítems de venta, historial); búsqueda con SQL + `LIMIT` y *debounce*.~~ Hecho (issue #5, 2026-11-20). Pendiente: migrar las 4 vistas restantes con `CTkScrollableFrame` para poder borrar `wheel_scroll.py`.
+4. ~~Reemplazar listas de widgets por `ttk.Treeview` (productos, ítems de venta, historial); búsqueda con SQL + `LIMIT` y *debounce*.~~ Hecho (issue #5, 2026-11-20). Vistas restantes migradas y `wheel_scroll.py` borrado (issues #22, #23).
 5. ~~Índices en `products.name`, `sales.created_at`, `sale_items.sale_id`, `expenses.date`; `PRAGMA synchronous=NORMAL` con WAL; ventas en una transacción.~~ Hecho (issue #6, 2026-11-20).
 6. ~~Importación de listas: imports perezosos (`openpyxl`/`xlrd` solo al abrir la pestaña), procesar en hilo con progreso.~~ Hecho (issue #7, 2026-11-20).
 7. ~~Dinero en centavos enteros (migración de datos incluida y probada con copia de la base).~~ Hecho (issue #8).
@@ -181,3 +181,15 @@ Límites:
 - 2026-11-21 — Dinero en centavos enteros (issue #8): esquema `INTEGER`, migración automática con backup previo, conversión en repositorios: 70 tests.
 - 2026-11-22 — Empaquetado PyInstaller onedir (issue #9): spec con recursos y assets de CustomTkinter, base junto al ejecutable, BUILD.md: 72 tests.
 - 2026-11-22 — Fix: migración a centavos conserva FK huérfanas preexistentes y solo aborta ante violaciones nuevas (issue #18): 73 tests.
+- 2026-11-22 — Crear boleta migrada a `ttk.Treeview` y `wheel_scroll.py` eliminado (issue #23): 73 tests.
+
+## 12. Tareas en curso — cierre en Linux (2026-11-22)
+
+- [x] TL1 Casa local: volver a `main`, actualizar y limpiar ramas ya mergeadas.
+- [x] TL2 Verificar en Linux el arranque de la app con la base real (crea backup antes de migrar).
+- [x] TL3 Issue #22 + PR #24: migrar 3 vistas simples a `ttk.Treeview`.
+- [x] TL3b Issue #23: migrar `crear_boleta_view.py` y borrar `wheel_scroll.py` (commit `1a603ec`, rama `chore/23-boleta-wheel`). Tests en verde, sin usos de `CTkScrollableFrame`/`wheel_scroll`.
+- [x] TL4 Issue + rama + PR: test de que una FK nueva siga abortando la migración a centavos.
+- [ ] TL5 Espejo Engram del documento ODD (bloqueado por identidad de proyecto).
+- [ ] TL6 Decidir el destino de `.atl/` y `odd/` (hoy sin rastrear).
+- [ ] TL7 PR de documentación con esta lista y los cambios en §7/§8/§11.
