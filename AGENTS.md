@@ -195,6 +195,7 @@ Límites:
 - 2026-12-08 — Diálogo de Configuración en PySide6 y eliminación de Tkinter/CustomTkinter (issue #35): `main.py` abre solo PySide6, `requirements.txt` y `Ferreteria.spec` sin Tk, `scripts/medir_rendimiento.py` portado a Qt: 111 tests.
 - 2026-12-08 — Empaquetado PyInstaller `--onedir` para PySide6 (issue #36): `qt_theme.qss` incluido en `datas`, base y backups junto al `.exe`, `BUILD.md` con pasos y checklist: 114 tests.
 - 2026-12-08 — Docs §13: reglas nuevas UI Qt (sidebar/contraste/logos/margen por lista) y issues ajustados/creados (#29,#32-#34,#47-#51).
+- 2026-12-08 — Sidebar Qt desplaza contenido con delay hover/leave; tokens contraste tema y pulido visual básico en venta (issue #47): 117 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
