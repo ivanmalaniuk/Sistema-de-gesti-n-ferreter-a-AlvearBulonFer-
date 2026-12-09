@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (
 CATEGORIAS = ["Insumos", "Servicios", "Alquiler", "Sueldos", "Impuestos", "Otros"]
 
 
+from src.presentation.qt_brand_header import CabeceraLogos
+
 class PantallaRegistrarGasto(QWidget):
     """Registra gastos operativos con validacion y mensajes claros."""
 
@@ -39,6 +41,7 @@ class PantallaRegistrarGasto(QWidget):
         titulo = QLabel("Registrar Gasto")
         titulo.setObjectName("tituloPantalla")
         layout.addWidget(titulo)
+        layout.addWidget(CabeceraLogos())
 
         tarjeta = QFrame()
         tarjeta.setObjectName("tarjeta")

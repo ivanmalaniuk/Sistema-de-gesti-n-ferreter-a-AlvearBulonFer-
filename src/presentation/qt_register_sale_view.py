@@ -28,6 +28,8 @@ MAX_RESULTADOS = 20
 COLUMNAS = ("Producto", "Cantidad", "Precio unit.", "Subtotal")
 
 
+from src.presentation.qt_brand_header import CabeceraLogos
+
 class PantallaRegistrarVenta(QWidget):
     """Registra ventas con busqueda de producto y tabla de items."""
 
@@ -51,6 +53,7 @@ class PantallaRegistrarVenta(QWidget):
         titulo = QLabel("Registrar Venta")
         titulo.setObjectName("tituloPantalla")
         layout.addWidget(titulo)
+        layout.addWidget(CabeceraLogos())
 
         tarjeta = QFrame()
         tarjeta.setObjectName("tarjeta")

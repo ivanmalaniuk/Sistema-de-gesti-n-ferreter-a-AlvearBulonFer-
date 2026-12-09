@@ -182,6 +182,8 @@ class _TrabajoImportacion(QObject):
             self.fallo.emit(str(error))
 
 
+from src.presentation.qt_brand_header import CabeceraLogos
+
 class PantallaCargarLista(QWidget):
     """Lee e importa listas de precios XLSX/XLS en segundo plano."""
 
@@ -206,6 +208,7 @@ class PantallaCargarLista(QWidget):
         titulo = QLabel("Cargar Lista de Precios")
         titulo.setObjectName("tituloPantalla")
         layout.addWidget(titulo)
+        layout.addWidget(CabeceraLogos())
 
         layout.addWidget(self._construir_archivo())
         layout.addWidget(self._construir_datos())

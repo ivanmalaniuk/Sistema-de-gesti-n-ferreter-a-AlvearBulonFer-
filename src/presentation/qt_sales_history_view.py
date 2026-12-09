@@ -28,6 +28,8 @@ COLUMNAS_VENTAS = ("ID", "Fecha", "Cliente", "Total", "Items")
 COLUMNAS_ITEMS = ("Producto", "Cant.", "Precio unit.", "Subtotal")
 
 
+from src.presentation.qt_brand_header import CabeceraLogos
+
 class PantallaHistorialVentas(QWidget):
     """Historial de ventas registradas con detalle y eliminacion."""
 
@@ -49,6 +51,7 @@ class PantallaHistorialVentas(QWidget):
         titulo = QLabel("Historial de Ventas")
         titulo.setObjectName("tituloPantalla")
         layout.addWidget(titulo)
+        layout.addWidget(CabeceraLogos())
 
         layout.addWidget(self._construir_barra())
         layout.addWidget(self._construir_tabla_ventas(), 1)
