@@ -197,6 +197,7 @@ Límites:
 - 2026-12-08 — Docs §13: reglas nuevas UI Qt (sidebar/contraste/logos/margen por lista) y issues ajustados/creados (#29,#32-#34,#47-#51).
 - 2026-12-08 — Sidebar Qt desplaza contenido con delay hover/leave; tokens contraste tema y pulido visual básico en venta (issue #47): 117 tests.
 - 2026-12-08 — Cabecera común con 4 logos cacheados en pantallas Qt (issue #48): 119 tests.
+- 2026-12-08 — Registrar Venta Qt: buscador tabla (proveedor/precios/fecha), debounce 150 ms, alerta roja >61 días y helper columnas (issue #49): 122 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
