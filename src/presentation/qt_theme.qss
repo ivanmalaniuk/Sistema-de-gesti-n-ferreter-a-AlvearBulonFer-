@@ -18,9 +18,8 @@ QFrame#tarjeta {
 }
 
 QFrame#cabeceraLogos {
-    background: #F8FAFC;
-    border: 1px solid $borde;
-    border-radius: 12px;
+    background: transparent;
+    border: none;
 }
 
 QLabel#tituloPantalla {
