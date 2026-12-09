@@ -24,7 +24,17 @@ QLabel#tituloPantalla {
 
 QLabel#subtitulo {
     font-size: 14px;
-    color: $texto_suave;
+    color: $texto_secundario;
+}
+
+QLabel[rol="secundario"] {
+    color: $texto_secundario;
+}
+
+QLabel[estado="vacio"] {
+    color: $texto_secundario;
+    font-size: 15px;
+    padding: 18px;
 }
 
 QLabel#totalVenta {
@@ -61,6 +71,19 @@ QPushButton {
 
 QPushButton:hover {
     border-color: $primario;
+    background: $alterna;
+}
+
+QPushButton[secundario="true"] {
+    background: transparent;
+    color: $texto_secundario;
+    border: 1px solid $borde;
+}
+
+QPushButton[secundario="true"]:hover {
+    color: $texto;
+    border-color: $primario;
+    background: $alterna;
 }
 
 QPushButton[primario="true"] {
@@ -86,6 +109,7 @@ QLineEdit, QComboBox {
     font-size: 16px;
     selection-background-color: $primario;
     selection-color: #FFFFFF;
+    placeholder-text-color: $texto_secundario;
 }
 
 QLineEdit:focus, QComboBox:focus {
@@ -111,11 +135,15 @@ QTableView {
 
 QHeaderView::section {
     background: $superficie;
-    color: $texto_suave;
+    color: $texto_secundario;
     border: none;
     border-bottom: 1px solid $borde;
     padding: 10px;
     font-weight: 600;
+}
+
+QTableView::item:hover {
+    background: $alterna;
 }
 
 QScrollBar:vertical {

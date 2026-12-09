@@ -75,9 +75,12 @@ class PantallaRegistrarVenta(QWidget):
         fila.setSpacing(10)
         self._cantidad = QLineEdit("1")
         self._cantidad.setFixedWidth(200)
+        self._cantidad.setMinimumHeight(44)
         self._cantidad.setPlaceholderText("Cantidad (Ctrl+Enter para agregar)")
         fila.addWidget(self._cantidad)
         self._boton_agregar = QPushButton("Agregar ítem")
+        self._boton_agregar.setMinimumHeight(44)
+        self._boton_agregar.setProperty("secundario", True)
         self._boton_agregar.clicked.connect(self._agregar_item)
         fila.addWidget(self._boton_agregar)
         fila.addStretch(1)
@@ -93,7 +96,12 @@ class PantallaRegistrarVenta(QWidget):
         self._tabla.verticalHeader().setVisible(False)
         self._tabla.horizontalHeader().setStretchLastSection(True)
         self._tabla.setMinimumHeight(240)
-        interior.addWidget(self._tabla)
+        interior.addWidget(self._tabla, 1)
+
+        self._estado_vacio = QLabel("Todavía no agregaste productos.")
+        self._estado_vacio.setProperty("estado", "vacio")
+        self._estado_vacio.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        interior.addWidget(self._estado_vacio)
 
         pie = QHBoxLayout()
         pie.setSpacing(12)
@@ -111,8 +119,7 @@ class PantallaRegistrarVenta(QWidget):
         pie.addWidget(self._boton_registrar)
         interior.addLayout(pie)
 
-        layout.addWidget(tarjeta)
-        layout.addStretch(1)
+        layout.addWidget(tarjeta, 1)
 
         self._timer_busqueda = QTimer(self)
         self._timer_busqueda.setSingleShot(True)
@@ -126,6 +133,7 @@ class PantallaRegistrarVenta(QWidget):
         self._crear_atajo("Ctrl+F", self._enfocar_busqueda)
         self._crear_atajo("Ctrl+Return", self._agregar_item)
         self._crear_atajo("F2", self._registrar_venta)
+        self._renderizar_items()
 
     def _crear_atajo(self, secuencia, funcion):
         atajo = QShortcut(QKeySequence(secuencia), self)
@@ -214,6 +222,8 @@ class PantallaRegistrarVenta(QWidget):
             ]
             self._modelo.appendRow(fila)
         self._total.setText(f"Total: $ {total:.2f}")
+        self._estado_vacio.setVisible(not self._items)
+        self._tabla.setVisible(bool(self._items))
 
     @staticmethod
     def _item_numerico(texto):

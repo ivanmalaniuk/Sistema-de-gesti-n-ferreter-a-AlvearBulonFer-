@@ -26,6 +26,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
+    QHBoxLayout,
     QLabel,
     QMainWindow,
     QPushButton,
@@ -106,7 +107,11 @@ class PantallaPlaceholder(QWidget):
 
 
 class BarraLateral(QFrame):
-    """Barra de navegacion angosta por defecto que se expande al pasar el mouse."""
+    """Barra de navegacion angosta por defecto que se expande al pasar el mouse.
+
+    Desplaza el contenido (va en layout, no superpuesta). La expansion usa
+    un delay para no parpadear al cruzar el mouse sobre los iconos.
+    """
 
     pantalla_elegida = Signal(str)
     tema_alternado = Signal()
@@ -114,6 +119,8 @@ class BarraLateral(QFrame):
 
     ANCHO_ANGOSTO = 64
     ANCHO_EXPANDIDO = 220
+    DEMORA_EXPANDIR_MS = 120
+    DEMORA_COLAPSAR_MS = 200
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -151,6 +158,17 @@ class BarraLateral(QFrame):
         self._animacion = QPropertyAnimation(self, b"ancho", self)
         self._animacion.setDuration(160)
         self._animacion.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.setFixedWidth(self.ANCHO_ANGOSTO)
+
+        self._timer_expandir = QTimer(self)
+        self._timer_expandir.setSingleShot(True)
+        self._timer_expandir.setInterval(self.DEMORA_EXPANDIR_MS)
+        self._timer_expandir.timeout.connect(self._expandir)
+
+        self._timer_colapsar = QTimer(self)
+        self._timer_colapsar.setSingleShot(True)
+        self._timer_colapsar.setInterval(self.DEMORA_COLAPSAR_MS)
+        self._timer_colapsar.timeout.connect(self._colapsar)
 
     def _crear_boton(self, titulo, icono):
         boton = QPushButton(self)
@@ -172,37 +190,41 @@ class BarraLateral(QFrame):
         return self._ancho
 
     def _escribir_ancho(self, valor):
-        self._ancho = valor
-        padre = self.parentWidget()
-        if padre is not None:
-            self.setGeometry(0, 0, valor, padre.height())
-        mostrar_texto = valor >= self.ANCHO_EXPANDIDO - 8
+        self._ancho = int(valor)
+        self.setFixedWidth(self._ancho)
+        mostrar_texto = self._ancho >= self.ANCHO_EXPANDIDO - 8
         for boton, texto in self._textos.items():
             boton.setText(texto if mostrar_texto else "")
 
     ancho = Property(int, _leer_ancho, _escribir_ancho)
 
     def _animar(self, destino):
+        if self._ancho == destino:
+            return
         self._animacion.stop()
         self._animacion.setStartValue(self._ancho)
         self._animacion.setEndValue(destino)
         self._animacion.start()
 
-    def enterEvent(self, evento):
+    def _expandir(self):
         self._animar(self.ANCHO_EXPANDIDO)
+
+    def _colapsar(self):
+        self._animar(self.ANCHO_ANGOSTO)
+
+    def enterEvent(self, evento):
+        self._timer_colapsar.stop()
+        self._timer_expandir.start()
         super().enterEvent(evento)
 
     def leaveEvent(self, evento):
-        self._animar(self.ANCHO_ANGOSTO)
+        self._timer_expandir.stop()
+        self._timer_colapsar.start()
         super().leaveEvent(evento)
-
-    def ajustar_alto(self):
-        """Recoloca la barra cuando cambia el tamano de la ventana."""
-        self._escribir_ancho(self._ancho)
 
 
 class VentanaPrincipal(QMainWindow):
-    """Ventana principal con barra lateral superpuesta y carga por etapas."""
+    """Ventana principal con barra lateral que desplaza el contenido."""
 
     def __init__(self, servicios=None, oscuro=True, parent=None):
         super().__init__(parent)
@@ -218,11 +240,18 @@ class VentanaPrincipal(QMainWindow):
         central.setObjectName("fondo")
         self.setCentralWidget(central)
 
-        self._paginas = QStackedWidget(central)
+        raiz = QHBoxLayout(central)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(0)
+
         self._barra = BarraLateral(central)
         self._barra.pantalla_elegida.connect(self.ir_a)
         self._barra.tema_alternado.connect(self.alternar_tema)
         self._barra.configuracion_pedida.connect(self.abrir_configuracion)
+        raiz.addWidget(self._barra)
+
+        self._paginas = QStackedWidget(central)
+        raiz.addWidget(self._paginas, 1)
 
         # Unica pantalla que existe antes de mostrar la ventana.
         self._crear_pantalla("venta")
@@ -230,7 +259,6 @@ class VentanaPrincipal(QMainWindow):
 
         self.setMinimumSize(1024, 700)
         self.resize(1280, 800)
-        self._barra.raise_()
 
     def _crear_pantalla(self, clave):
         """Crea la pantalla una sola vez y devuelve la instancia guardada."""
@@ -295,13 +323,4 @@ class VentanaPrincipal(QMainWindow):
         )
         dialogo.exec()
 
-    def resizeEvent(self, evento):
-        super().resizeEvent(evento)
-        central = self.centralWidget()
-        ancho_libre = max(central.width() - BarraLateral.ANCHO_ANGOSTO, 0)
-        # El contenido siempre arranca despues de la barra angosta; cuando la
-        # barra se expande se superpone sin mover el contenido.
-        self._paginas.setGeometry(
-            BarraLateral.ANCHO_ANGOSTO, 0, ancho_libre, central.height()
-        )
-        self._barra.ajustar_alto()
+
