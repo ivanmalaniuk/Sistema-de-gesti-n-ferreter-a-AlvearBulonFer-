@@ -60,7 +60,8 @@ def test_barra_lateral_en_layout_desplaza_contenido(app):
 
     assert isinstance(layout, QHBoxLayout)
     assert layout.itemAt(0).widget() is ventana._barra
-    assert layout.itemAt(1).widget() is ventana._paginas
+    contenido = layout.itemAt(1).widget()
+    assert contenido.layout().itemAt(1).widget() is ventana._paginas
     assert ventana._barra.width() == BarraLateral.ANCHO_ANGOSTO
 
 
