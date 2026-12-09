@@ -193,6 +193,7 @@ Límites:
 - 2026-12-07 — Pantalla Cargar Lista de Precios en PySide6 (issue #33): lectura XLSX/FGP e importación en hilo con progreso vía `ListService`, imports perezosos de openpyxl/xlrd: 99 tests.
 - 2026-12-07 — Pantallas Historial de ventas, Crear Boleta y Comparar mercados en PySide6 (issue #34): `QTableView`, búsqueda SQL, detalle de items y eliminación vía `SaleService`; exportación de boleta a PDF; orden y filtro por proveedor vía `ProductService`: 111 tests.
 - 2026-12-08 — Diálogo de Configuración en PySide6 y eliminación de Tkinter/CustomTkinter (issue #35): `main.py` abre solo PySide6, `requirements.txt` y `Ferreteria.spec` sin Tk, `scripts/medir_rendimiento.py` portado a Qt: 111 tests.
+- 2026-12-08 — Empaquetado PyInstaller `--onedir` para PySide6 (issue #36): `qt_theme.qss` incluido en `datas`, base y backups junto al `.exe`, `BUILD.md` con pasos y checklist: 114 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
