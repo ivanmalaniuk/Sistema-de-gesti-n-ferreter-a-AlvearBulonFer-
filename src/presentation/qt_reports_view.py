@@ -39,6 +39,8 @@ MESES = [
 ANIOS = [str(anio) for anio in range(2024, 2031)]
 
 
+from src.presentation.qt_brand_header import CabeceraLogos
+
 class PantallaReportes(QWidget):
     """Reporte financiero mensual con tarjetas y tabla."""
 
@@ -61,6 +63,7 @@ class PantallaReportes(QWidget):
         titulo = QLabel("Reportes")
         titulo.setObjectName("tituloPantalla")
         layout.addWidget(titulo)
+        layout.addWidget(CabeceraLogos())
 
         selector = QFrame()
         selector.setObjectName("tarjeta")

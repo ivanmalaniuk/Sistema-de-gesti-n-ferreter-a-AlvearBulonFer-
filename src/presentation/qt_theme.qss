@@ -17,6 +17,12 @@ QFrame#tarjeta {
     border-radius: 14px;
 }
 
+QFrame#cabeceraLogos {
+    background: #F8FAFC;
+    border: 1px solid $borde;
+    border-radius: 12px;
+}
+
 QLabel#tituloPantalla {
     font-size: 24px;
     font-weight: 600;
