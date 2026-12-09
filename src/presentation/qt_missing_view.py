@@ -25,7 +25,6 @@ COLUMNAS_CATALOGO = ("Artículo", "Proveedor", "Lista")
 COLUMNAS_FALTANTES = ("Artículo", "Proveedor", "Notas", "Fecha")
 
 
-from src.presentation.qt_brand_header import CabeceraLogos
 
 class PantallaFaltantes(QWidget):
     """Gestiona los articulos faltantes con alta y baja."""
@@ -43,13 +42,9 @@ class PantallaFaltantes(QWidget):
 
     def _construir_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 32, 32, 32)
+        layout.setContentsMargins(32, 12, 32, 32)
         layout.setSpacing(12)
 
-        titulo = QLabel("Faltantes")
-        titulo.setObjectName("tituloPantalla")
-        layout.addWidget(titulo)
-        layout.addWidget(CabeceraLogos())
 
         layout.addWidget(self._construir_catalogo())
         layout.addWidget(self._construir_manual())
