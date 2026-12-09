@@ -7,7 +7,7 @@ QWidget {
     background: transparent;
 }
 
-QMainWindow, QWidget#fondo, QStackedWidget {
+QMainWindow, QDialog, QWidget#fondo, QStackedWidget {
     background: $fondo;
 }
 

@@ -110,6 +110,7 @@ class BarraLateral(QFrame):
 
     pantalla_elegida = Signal(str)
     tema_alternado = Signal()
+    configuracion_pedida = Signal()
 
     ANCHO_ANGOSTO = 64
     ANCHO_EXPANDIDO = 220
@@ -142,6 +143,10 @@ class BarraLateral(QFrame):
         self._boton_tema = self._crear_boton("Cambiar tema claro/oscuro", "tema.svg")
         self._boton_tema.clicked.connect(self.tema_alternado.emit)
         layout.addWidget(self._boton_tema)
+
+        self._boton_config = self._crear_boton("Configuración", "configuracion.svg")
+        self._boton_config.clicked.connect(self.configuracion_pedida.emit)
+        layout.addWidget(self._boton_config)
 
         self._animacion = QPropertyAnimation(self, b"ancho", self)
         self._animacion.setDuration(160)
@@ -217,6 +222,7 @@ class VentanaPrincipal(QMainWindow):
         self._barra = BarraLateral(central)
         self._barra.pantalla_elegida.connect(self.ir_a)
         self._barra.tema_alternado.connect(self.alternar_tema)
+        self._barra.configuracion_pedida.connect(self.abrir_configuracion)
 
         # Unica pantalla que existe antes de mostrar la ventana.
         self._crear_pantalla("venta")
@@ -277,6 +283,17 @@ class VentanaPrincipal(QMainWindow):
     def alternar_tema(self):
         self._oscuro = not self._oscuro
         aplicar_tema(QApplication.instance(), self._oscuro)
+
+    def abrir_configuracion(self):
+        """Abre el dialogo modal de configuracion global."""
+        from src.presentation.qt_settings_dialog import DialogoConfiguracion
+
+        dialogo = DialogoConfiguracion(
+            self._servicios.get("settings_service"),
+            self._servicios.get("product_service"),
+            self,
+        )
+        dialogo.exec()
 
     def resizeEvent(self, evento):
         super().resizeEvent(evento)

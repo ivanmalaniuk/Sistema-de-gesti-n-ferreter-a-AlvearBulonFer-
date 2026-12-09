@@ -5,22 +5,18 @@ Nunca usar --onefile: descomprime todo en cada arranque y la PC del local es len
 Genera dist/Ferreteria/ con Ferreteria.exe y sus DLLs al lado.
 """
 
-from PyInstaller.utils.hooks import collect_data_files
-
-# Recursos propios de la app (imagenes, PDF de boleta) + assets de CustomTkinter
+# Recursos propios de la app: imagenes/PDF de la boleta y los iconos de la
+# interfaz PySide6.
 datas = [
     ("src/recursos", "src/recursos"),
+    ("src/presentation/recursos", "src/presentation/recursos"),
 ]
-datas += collect_data_files("customtkinter")
 
 # Imports perezosos u opcionales que PyInstaller no detecta por si solo
 hiddenimports = [
     "openpyxl",
     "xlrd",
     "fpdf",
-    "tkinterdnd2",
-    "PIL.ImageTk",
-    "darkdetect",
 ]
 
 a = Analysis(
