@@ -5,11 +5,13 @@ Nunca usar --onefile: descomprime todo en cada arranque y la PC del local es len
 Genera dist/Ferreteria/ con Ferreteria.exe y sus DLLs al lado.
 """
 
-# Recursos propios de la app: imagenes/PDF de la boleta y los iconos de la
-# interfaz PySide6.
+# Recursos propios de la app: imagenes/PDF de la boleta, la hoja de estilos y
+# los iconos de la interfaz PySide6. PyInstaller ya trae los hooks de PySide6
+# para las DLLs y plugins de Qt.
 datas = [
     ("src/recursos", "src/recursos"),
     ("src/presentation/recursos", "src/presentation/recursos"),
+    ("src/presentation/qt_theme.qss", "src/presentation"),
 ]
 
 # Imports perezosos u opcionales que PyInstaller no detecta por si solo
