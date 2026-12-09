@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_brand_header import CabeceraPagina
 from src.presentation.qt_boleta_view import PantallaCrearBoleta
 from src.presentation.qt_compare_markets_view import PantallaCompararMercados
 from src.presentation.qt_expense_view import PantallaRegistrarGasto
@@ -250,8 +251,16 @@ class VentanaPrincipal(QMainWindow):
         self._barra.configuracion_pedida.connect(self.abrir_configuracion)
         raiz.addWidget(self._barra)
 
-        self._paginas = QStackedWidget(central)
-        raiz.addWidget(self._paginas, 1)
+        contenido = QWidget(central)
+        contenido_layout = QVBoxLayout(contenido)
+        contenido_layout.setContentsMargins(0, 0, 0, 0)
+        contenido_layout.setSpacing(0)
+        self._cabecera = CabeceraPagina("", contenido)
+        contenido_layout.addWidget(self._cabecera)
+
+        self._paginas = QStackedWidget(contenido)
+        contenido_layout.addWidget(self._paginas, 1)
+        raiz.addWidget(contenido, 1)
 
         # Unica pantalla que existe antes de mostrar la ventana.
         self._crear_pantalla("venta")
@@ -294,6 +303,8 @@ class VentanaPrincipal(QMainWindow):
         pantalla = self._crear_pantalla(clave)
         self._paginas.setCurrentWidget(pantalla)
         self._barra.marcar(clave)
+        titulo = PANTALLAS.get(clave, (clave, ""))[0]
+        self._cabecera.set_titulo(titulo)
 
     def showEvent(self, evento):
         super().showEvent(evento)

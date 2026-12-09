@@ -48,7 +48,6 @@ COLUMNAS = (
 _DIAS_LISTA_VIEJA = 61
 
 
-from src.presentation.qt_brand_header import CabeceraLogos
 
 class PantallaCompararMercados(QWidget):
     """Compara precios por proveedor con busqueda y orden."""
@@ -64,13 +63,9 @@ class PantallaCompararMercados(QWidget):
 
     def _construir_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 32, 32, 32)
+        layout.setContentsMargins(32, 12, 32, 32)
         layout.setSpacing(12)
 
-        titulo = QLabel("Comparar Mercados")
-        titulo.setObjectName("tituloPantalla")
-        layout.addWidget(titulo)
-        layout.addWidget(CabeceraLogos())
         layout.addWidget(self._construir_busqueda())
         layout.addWidget(self._construir_tabla(), 1)
 

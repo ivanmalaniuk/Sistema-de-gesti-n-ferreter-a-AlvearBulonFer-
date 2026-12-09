@@ -197,6 +197,7 @@ Límites:
 - 2026-12-08 — Docs §13: reglas nuevas UI Qt (sidebar/contraste/logos/margen por lista) y issues ajustados/creados (#29,#32-#34,#47-#51).
 - 2026-12-08 — Sidebar Qt desplaza contenido con delay hover/leave; tokens contraste tema y pulido visual básico en venta (issue #47): 117 tests.
 - 2026-12-08 — Cabecera común con 4 logos cacheados en pantallas Qt (issue #48): 119 tests.
+- 2026-12-08 — Registrar Venta Qt: buscador tabla (proveedor/precios/fecha), debounce 150 ms, alerta roja >61 días y helper columnas (issue #49): 122 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
@@ -248,6 +249,6 @@ Estado: completa en la rama. Las 9 pantallas y el diálogo de Configuración ya 
 - Colores en el archivo de tema, con tokens `texto_secundario` y `rojo_alerta`. Oscuro: gris más claro; claro: gris más oscuro. Contraste mínimo 4.5:1 verificado numéricamente (partida: oscuro #A9B4C6, claro #4B5563, rojo oscuro #F87171, rojo claro #DC2626). Aplica a encabezados, placeholders y etiquetas secundarias.
 - Alerta de antigüedad (Registrar Venta): producto con `list_date` de más de 61 días (`hoy - list_date`, estrictamente mayor) se muestra en rojo en búsqueda e ítems agregados. `list_date` vacía/inválida: color normal.
 - Barra lateral: DESPLAZA el contenido (no se superpone). Expande tras ~120 ms de hover y colapsa ~200 ms después de salir (evita parpadeo al cruzar íconos). Animación de ancho, sin recrear widgets.
-- Cabecera común en todas las pestañas con los 4 logos de `src/recursos`: `otto.jpeg`, `noesys.jpeg`, `logo.jpeg`, `logoIvan.png` (ese orden), ~44 px de alto. Cargar UNA vez y cachear (QPixmap compartido, escalado suave). Fondo claro redondeado para que los JPEG se vean bien en modo oscuro. Rutas con pathlib relativas al archivo, compatibles con PyInstaller. No modificar originales.
+- Cabecera común (un solo componente) en todas las pestañas: una fila con título a la izquierda y los 4 logos a la derecha (zonas 1:1). Logos (`otto.jpeg`, `noesys.jpeg`, `logo.jpeg`, `logoIvan.png`, en orden) a 56 px de alto, mismo alto, esquinas redondeadas y fondo claro; repartidos en la mitad derecha (primer logo en 50% del ancho, último en borde derecho) con hueco igual entre logos (mínimo 12 px; si no entran, escalan juntos). Alto cabecera = logo + 8 px arriba/abajo; ~12 px hasta el contenido. Carga única/cache QPixmap, rutas pathlib relativas, compatible PyInstaller. No modificar originales.
 - Moneda: se elimina el tipo de cambio USD de la app. Margen ya no global: porcentaje por lista, 60 por defecto (`selling_price = supplier_price * (1 + margen/100)`, equivalente al 160 anterior).
 
