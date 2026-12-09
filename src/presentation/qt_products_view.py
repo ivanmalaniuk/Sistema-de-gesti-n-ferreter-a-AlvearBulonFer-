@@ -41,7 +41,6 @@ COLUMNAS = (
 )
 
 
-from src.presentation.qt_brand_header import CabeceraLogos
 
 class PantallaProductos(QWidget):
     """CRUD de productos con tabla, busqueda y formulario."""
@@ -60,13 +59,9 @@ class PantallaProductos(QWidget):
 
     def _construir_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(32, 32, 32, 32)
+        layout.setContentsMargins(32, 12, 32, 32)
         layout.setSpacing(14)
 
-        titulo = QLabel("Productos")
-        titulo.setObjectName("tituloPantalla")
-        layout.addWidget(titulo)
-        layout.addWidget(CabeceraLogos())
 
         toolbar = QFrame()
         toolbar.setObjectName("tarjeta")
