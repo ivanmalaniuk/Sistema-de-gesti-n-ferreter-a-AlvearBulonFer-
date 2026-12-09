@@ -2,7 +2,7 @@
 
 > Leer este archivo completo al iniciar la sesión. Es la fuente de verdad del proyecto.
 > `CONTEXT.md` es documentación histórica para humanos: NO leerlo salvo que se pida. Si difieren, manda este archivo.
-> Última actualización: 2026-12-07
+> Última actualización: 2026-12-08
 
 ## 1. Qué es
 
@@ -20,12 +20,11 @@ Repo: https://github.com/ivanmalaniuk/Sistema-de-gesti-n-ferreter-a-AlvearBulonF
 ## 3. Entorno y uso real
 
 - **PC del local**: Windows 11, hardware lento (poca potencia). Probar ahí, no solo en el equipo de desarrollo.
-- **Desarrollo**: Fedora Linux, Python 3.14.x, Tk 9.0, CustomTkinter 6.0.0 (versiones muy nuevas → origen de varios bugs, ver §7).
-- **Entorno recomendado**: Python 3.12/3.13 + Tk 8.6; la app avisa al arrancar si no coincide (issue #3).
+- **Desarrollo**: Fedora Linux, Python 3.14.x.
+- **Entorno recomendado**: Python 3.12/3.13 con PySide6 6.12.
 - **Usuario final**: el encargado del negocio, un solo usuario, un solo equipo, uso diario (ventas al mostrador, gastos, listas de precios del proveedor, reportes mensuales).
 - **Empaquetado a Windows** (cuando toque): PyInstaller en modo `--onedir`, NO `--onefile` (onefile se descomprime en cada arranque y es lento en PC vieja).
-- Verificar versión de Tk con `python -c "import tkinter; print(tkinter.TkVersion)"`.
-- Interfaz PySide6 en migración: se prueba con `python main.py --qt`; sin flag, `python main.py` sigue abriendo la app Tkinter.
+- La app es PySide6: `python main.py` abre la ventana. La interfaz Tkinter/CustomTkinter se eliminó (issue #35).
 
 ## 4. Reglas de trabajo para el agente
 
@@ -63,10 +62,9 @@ main.py                      # ensambla dependencias
 src/domain/                  # entities.py (Product, SaleItem, Sale, Expense), interfaces.py (IProductRepo, ISaleRepo, IExpenseRepo, ISettingsRepo)
 src/application/             # product_, sale_, expense_, report_, list_, settings_service.py
 src/infrastructure/          # database.py + un repositorio SQLite por entidad
-src/presentation/            # app.py, main_window.py, vistas por pestaña, settings_dialog.py, wheel_scroll.py
-src/presentation/qt_*.py     # interfaz PySide6 en migración (se abre con --qt)
+src/presentation/            # qt_app.py (arranque), qt_main_window.py (barra lateral), qt_*_view.py (una por pantalla), qt_settings_dialog.py, qt_theme.py/.qss, pdf_boleta.py
 src/presentation/recursos/   # iconos SVG del tema PySide6
-tests/                       # un test por servicio (29 tests pasando a la fecha)
+tests/                       # un test por servicio y por pantalla Qt (111 tests pasando a la fecha)
 ```
 
 Pestañas: Registrar Venta, Registrar Gasto, Productos, Reportes, Cargar Lista, Configuración (⚙). Hay además vistas de Crear Boleta, Faltantes, historial de ventas y comparar mercados.
@@ -194,6 +192,7 @@ Límites:
 - 2026-12-07 — Pantalla Faltantes en PySide6 (issue #32): tabla con alta manual, alta desde catálogo y baja vía `MissingItemService`: 93 tests.
 - 2026-12-07 — Pantalla Cargar Lista de Precios en PySide6 (issue #33): lectura XLSX/FGP e importación en hilo con progreso vía `ListService`, imports perezosos de openpyxl/xlrd: 99 tests.
 - 2026-12-07 — Pantallas Historial de ventas, Crear Boleta y Comparar mercados en PySide6 (issue #34): `QTableView`, búsqueda SQL, detalle de items y eliminación vía `SaleService`; exportación de boleta a PDF; orden y filtro por proveedor vía `ProductService`: 111 tests.
+- 2026-12-08 — Diálogo de Configuración en PySide6 y eliminación de Tkinter/CustomTkinter (issue #35): `main.py` abre solo PySide6, `requirements.txt` y `Ferreteria.spec` sin Tk, `scripts/medir_rendimiento.py` portado a Qt: 111 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
@@ -208,8 +207,7 @@ Límites:
 
 ## 13. Migración PySide6 (rama larga `migracion-pyside6`)
 
-Estado: en curso. La app con Tkinter/CustomTkinter sigue siendo la principal hasta el issue 9.
-Registrar Venta (issue #28), Productos (issue #29), Registrar Gasto (issue #30), Reportes (issue #31), Faltantes (issue #32), Cargar Lista (issue #33), Historial de ventas, Crear Boleta y Comparar mercados (issue #34) ya son pantallas reales en PySide6; el resto son provisorias.
+Estado: completa en la rama. Las 9 pantallas y el diálogo de Configuración ya son PySide6; se eliminó Tkinter/CustomTkinter, `main.py` abre solo PySide6 y `requirements.txt` no tiene dependencias de Tk (issue #35). Falta el PR final a `main`.
 
 **Volver atrás**
 - `git switch main` deja la app Tkinter funcionando (la migración no se mezcla hasta el final).

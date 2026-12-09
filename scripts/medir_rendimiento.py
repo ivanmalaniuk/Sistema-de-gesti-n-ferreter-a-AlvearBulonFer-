@@ -56,34 +56,32 @@ def _memoria_libre_mb():
     return None
 
 
-def _cambiar_pestana(app, nombre):
-    """Selecciona una pestana y procesa eventos pendientes; devuelve ms."""
-    t = time.perf_counter()
-    app.main_window.set(nombre)
-    app.update()
-    return _ms(t)
-
-
 def medir(reps=3):
     """Ejecuta la medicion completa y devuelve los datos como diccionario."""
-    import tkinter
-
-    import customtkinter as ctk
+    import PySide6
 
     import main as composicion
+    from PySide6.QtWidgets import QApplication
+
     from src.infrastructure.database import get_connection
-    from src.presentation.main_window import _EAGER_TABS
+    from src.presentation.qt_main_window import ORDEN_LATERAL, PANTALLAS, VentanaPrincipal
+    from src.presentation.qt_theme import aplicar_tema
 
     # Importacion: desde el arranque del proceso hasta aqui ya entro todo lo
-    # pesado (customtkinter, PIL, services, presentacion), igual que main.py.
-    fases = [("Importacion (customtkinter, PIL, src)", _ms(_T0))]
+    # pesado (PySide6, services, presentacion), igual que main.py.
+    fases = [("Importacion (PySide6, servicios, src)", _ms(_T0))]
+
+    app = QApplication.instance() or QApplication(sys.argv)
+    aplicar_tema(app, oscuro=True)
 
     t = time.perf_counter()
-    app = composicion.construir_app()
+    servicios = composicion._crear_servicios()
+    ventana = VentanaPrincipal(servicios)
     fases.append(("Construccion (DB + servicios + ventana)", _ms(t)))
 
     t = time.perf_counter()
-    app.update()
+    ventana.show()
+    app.processEvents()
     fases.append(("Primer dibujo en pantalla", _ms(t)))
 
     fases.append(("Total arranque", _ms(_T0)))
@@ -96,35 +94,41 @@ def medir(reps=3):
 
     # Cada pestana: 1 medicion "fria" (crea la vista si es lazy) y `reps`
     # repeticiones "calientes" volviendo siempre a la pestana base.
-    win = app.main_window
-    base = "Registrar Venta"
+    base = "venta"
     pestanas = []
-    for nombre in list(win._tab_dict.keys()):
-        win.set(base)
-        frio = _cambiar_pestana(app, nombre)
+    for clave in ORDEN_LATERAL:
+        ventana.ir_a(base)
+        app.processEvents()
+        t = time.perf_counter()
+        ventana.ir_a(clave)
+        app.processEvents()
+        frio = _ms(t)
         calientes = []
         for _ in range(reps):
-            win.set(base)
-            calientes.append(_cambiar_pestana(app, nombre))
+            ventana.ir_a(base)
+            app.processEvents()
+            t = time.perf_counter()
+            ventana.ir_a(clave)
+            app.processEvents()
+            calientes.append(_ms(t))
         pestanas.append({
-            "nombre": nombre,
-            "tipo": "inicial" if nombre in _EAGER_TABS else "demanda",
+            "nombre": PANTALLAS[clave][0],
+            "tipo": "inicial" if clave == "venta" else "demanda",
             "frio": frio,
             "repetidas": calientes,
         })
 
-    # Se cierra despues de imprimir el informe: destruir la ventana puede
+    # Se conserva la ventana despues de imprimir el informe: destruirla puede
     # demorar mucho en maquinas lentas y no debe perder la medicion.
     global _APP
-    _APP = app
+    _APP = ventana
 
     return {
         "entorno": {
             "fecha": datetime.now().strftime("%Y-%m-%d %H:%M"),
             "sistema": platform.platform(),
             "python": platform.python_version(),
-            "tk": str(tkinter.TkVersion),
-            "customtkinter": ctk.__version__,
+            "pyside6": PySide6.__version__,
             "productos": productos,
             "ventas": ventas,
             "reps": reps,
@@ -143,7 +147,7 @@ def construir_informe(datos):
         f"# Medicion de rendimiento — {e['fecha']}",
         "",
         f"- Equipo: {e['sistema']}",
-        f"- Python {e['python']} | Tk {e['tk']} | CustomTkinter {e['customtkinter']}",
+        f"- Python {e['python']} | PySide6 {e['pyside6']}",
         f"- Base: {e['productos']} productos, {e['ventas']} ventas",
         f"- Carga del sistema: {e.get('carga')} | Memoria disponible: "
         f"{e.get('memoria_libre_mb')} MB",
@@ -173,8 +177,8 @@ def construir_informe(datos):
 
     lineas += [
         "",
-        "Notas: no incluye el arranque del interprete Python ni el dialogo de "
-        "aviso de entorno. '1a apertura' crea la vista si la pestana es lazy.",
+        "Notas: no incluye el arranque del interprete Python. '1a apertura' "
+        "crea la vista si la pestana es lazy.",
         "",
     ]
     return "\n".join(lineas)
@@ -206,7 +210,7 @@ def main(argv=None):
     sys.stdout.flush()
     sys.stderr.flush()
     # Salida directa: destruir la ventana puede trabarse en PC lentas y el
-    # informe ya esta emitido. Igual que App._on_close.
+    # informe ya esta emitido.
     os._exit(0)
 
 

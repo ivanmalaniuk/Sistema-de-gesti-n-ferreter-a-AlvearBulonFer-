@@ -5,7 +5,7 @@ copia a la PC del local y la app corre sin instalar Python.
 
 ## Camino rápido
 
-1. Compilar en **Windows 11** con **Python 3.12 o 3.13** y **Tk 8.6**.
+1. Compilar en **Windows 11** con **Python 3.12 o 3.13**.
 2. Instalar PyInstaller en la máquina de build:
    `python -m pip install -r requirements-build.txt`
 3. Generar el bundle:
@@ -27,14 +27,14 @@ copia a la PC del local y la app corre sin instalar Python.
 | Tema | Decisión |
 |---|---|
 | Modo | `--onedir` (spec `Ferreteria.spec`). **Nunca `--onefile`**: descomprime en cada arranque y es lento en la PC vieja. |
-| Datos | El spec incluye `src/recursos` y los assets de CustomTkinter. |
-| Imports perezosos | Declara `openpyxl`, `xlrd`, `fpdf`, `tkinterdnd2`, `PIL.ImageTk` y `darkdetect`. |
+| Datos | El spec incluye `src/recursos`, los iconos de `src/presentation/recursos` y los assets de PySide6. |
+| Imports perezosos | Declara `openpyxl`, `xlrd` y `fpdf`. |
 | Consola | `console=True`: `main.py` imprime el traceback y espera Enter si falla al arrancar. |
 | UPX | Desactivado (`upx=False`) por compatibilidad y velocidad. |
 
 ## Checklist
 
-- [ ] Build hecho en Windows 11 con Python 3.12/3.13 y Tk 8.6.
+- [ ] Build hecho en Windows 11 con Python 3.12/3.13.
 - [ ] `dist/Ferreteria/Ferreteria.exe` abre la app.
 - [ ] La base `ferreteria.db` se crea junto al `.exe`.
 - [ ] `src/recursos/boleta.pdf` y las imágenes están dentro del bundle.
