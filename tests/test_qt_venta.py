@@ -21,10 +21,14 @@ from src.presentation.qt_register_sale_view import (
 
 
 class ProductoFalso:
-    def __init__(self, id, name, unit_price):
+    def __init__(self, id, name, unit_price, supplier="Prov", supplier_price=None, list_date="2026-01-01"):
         self.id = id
         self.name = name
         self.unit_price = unit_price
+        self.supplier = supplier
+        self.supplier_price = supplier_price if supplier_price is not None else unit_price
+        self.selling_price = unit_price
+        self.list_date = list_date
 
 
 class ProductServiceFalso:
@@ -71,7 +75,8 @@ def test_busqueda_llena_el_autocompletado(app, servicios):
     vista._busqueda.setText("tornillo")
     vista._buscar()
 
-    assert vista._completador_modelo.stringList() == ["Tornillo 3/8"]
+    assert vista._modelo_busqueda.rowCount() == 1
+    assert vista._modelo_busqueda.item(0, 0).text() == "Tornillo 3/8"
     assert servicios["product_service"].consultas == [("tornillo", "", MAX_RESULTADOS)]
 
 
@@ -121,3 +126,63 @@ def test_atajos_de_teclado_y_creacion_desde_la_ventana(app, servicios):
     ventana = VentanaPrincipal(servicios)
     assert isinstance(ventana._creadas["venta"], PantallaRegistrarVenta)
     ventana.close()
+
+
+def test_busqueda_muestra_columnas_y_alerta_roja_por_antiguedad(app, monkeypatch):
+    from datetime import date
+    productos = [
+        ProductoFalso(1, "Tornillo viejo", Decimal("10.00"), supplier="Otto", supplier_price=Decimal("5.00"), list_date="2025-01-01"),
+        ProductoFalso(2, "Tornillo nuevo", Decimal("12.00"), supplier="Otto", supplier_price=Decimal("6.00"), list_date=date.today().isoformat()),
+    ]
+    servicios = {"product_service": ProductServiceFalso(productos), "sale_service": SaleServiceFalso()}
+    vista = PantallaRegistrarVenta(servicios)
+    vista._busqueda.setText("Tornillo")
+    vista._buscar()
+
+    assert vista._modelo_busqueda.columnCount() == 5
+    assert vista._modelo_busqueda.item(0, 1).text() == "Otto"
+    assert vista._modelo_busqueda.item(0, 4).text() == "2025-01-01"
+    # viejo (>61 dias) rojo
+    from src.presentation.qt_table_helpers import _tema_oscuro, color_alerta_lista
+    esperado = color_alerta_lista(_tema_oscuro()).name().lower()
+    rojo = vista._modelo_busqueda.item(0, 0).foreground().color().name().lower()
+    assert rojo == esperado
+    # nuevo no rojo (usa color por defecto, sin foreground rojo)
+    nuevo = vista._modelo_busqueda.item(1, 0).foreground().color().name().lower()
+    assert nuevo != esperado
+
+
+def test_item_agregado_viejo_se_marca_rojo(app, monkeypatch):
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: None)
+    productos = [ProductoFalso(1, "Bulon viejo", Decimal("10.00"), list_date="2024-01-01")]
+    servicios = {"product_service": ProductServiceFalso(productos), "sale_service": SaleServiceFalso()}
+    vista = PantallaRegistrarVenta(servicios)
+    vista._busqueda.setText("Bulon")
+    vista._buscar()
+    vista._agregar_item()
+    assert vista._modelo.rowCount() == 1
+    from src.presentation.qt_table_helpers import _tema_oscuro, color_alerta_lista
+    esperado = color_alerta_lista(_tema_oscuro()).name().lower()
+    assert vista._modelo.item(0, 0).foreground().color().name().lower() == esperado
+
+
+def test_fecha_invalida_no_se_marca_roja_y_columnas_busqueda(app):
+    productos = [
+        ProductoFalso(1, "Tornillo raro", Decimal("10.00"), supplier="Otto", supplier_price=Decimal("5.00"), list_date=""),
+        ProductoFalso(2, "Tornillo mal", Decimal("10.00"), supplier="Otto", supplier_price=Decimal("5.00"), list_date="no-fecha"),
+    ]
+    servicios = {"product_service": ProductServiceFalso(productos), "sale_service": SaleServiceFalso()}
+    vista = PantallaRegistrarVenta(servicios)
+    vista.resize(900, 500)
+    vista._busqueda.setText("Tornillo")
+    vista._buscar()
+    from src.presentation.qt_table_helpers import _tema_oscuro, color_alerta_lista
+    esperado = color_alerta_lista(_tema_oscuro()).name().lower()
+    assert vista._modelo_busqueda.item(0, 0).foreground().color().name().lower() != esperado
+    assert vista._modelo_busqueda.item(1, 0).foreground().color().name().lower() != esperado
+    # producto ocupa ~50%
+    vista._ajustar_columnas_busqueda()
+    ancho_producto = vista._popup.columnWidth(0)
+    ancho_fecha = vista._popup.columnWidth(4)
+    assert ancho_producto >= 280
+    assert ancho_fecha == 96

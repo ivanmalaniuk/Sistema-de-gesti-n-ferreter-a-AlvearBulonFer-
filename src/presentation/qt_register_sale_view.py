@@ -1,20 +1,22 @@
 """Pantalla Registrar Venta de la interfaz PySide6.
 
-Busqueda de producto con autocompletado, tabla de items y registro de la
-venta usando ProductService y SaleService. La vista nunca ejecuta SQL.
+Busqueda de producto con autocompletado tipo tabla, tabla de items y
+registro de la venta usando ProductService y SaleService. La vista nunca
+ejecuta SQL.
 
 Atajos: Ctrl+F busca, Ctrl+Enter agrega el item, F2 registra la venta.
 """
 
 from decimal import Decimal, InvalidOperation
 
-from PySide6.QtCore import QStringListModel, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCompleter,
     QFrame,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -24,9 +26,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-MAX_RESULTADOS = 20
-COLUMNAS = ("Producto", "Cantidad", "Precio unit.", "Subtotal")
+from src.presentation.qt_table_helpers import (
+    ajustar_columnas_producto,
+    aplicar_alerta_fila,
+)
 
+MAX_RESULTADOS = 12
+COLUMNAS_BUSQUEDA = ("Producto", "Proveedor", "Precio prov.", "Precio venta", "Fecha lista")
+COLUMNAS = ("Producto", "Cantidad", "Precio unit.", "Subtotal")
 
 
 class PantallaRegistrarVenta(QWidget):
@@ -37,7 +44,7 @@ class PantallaRegistrarVenta(QWidget):
         self._product_service = (servicios or {}).get("product_service")
         self._sale_service = (servicios or {}).get("sale_service")
         self._items = []  # [(product, cantidad)]
-        self._resultados = {}  # nombre -> product
+        self._resultados = []  # productos del último resultado
         self._producto = None
         self._atajos = []
 
@@ -48,7 +55,6 @@ class PantallaRegistrarVenta(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(32, 12, 32, 32)
         layout.setSpacing(16)
-
 
         tarjeta = QFrame()
         tarjeta.setObjectName("tarjeta")
@@ -63,10 +69,22 @@ class PantallaRegistrarVenta(QWidget):
         )
         interior.addWidget(self._busqueda)
 
-        self._completador_modelo = QStringListModel(self)
-        self._completador = QCompleter(self._completador_modelo, self)
+        self._modelo_busqueda = QStandardItemModel(0, len(COLUMNAS_BUSQUEDA), self)
+        self._modelo_busqueda.setHorizontalHeaderLabels(COLUMNAS_BUSQUEDA)
+        self._completador = QCompleter(self._modelo_busqueda, self)
         self._completador.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._completador.setCompletionColumn(0)
         self._completador.setFilterMode(Qt.MatchFlag.MatchContains)
+        self._popup = QTableView()
+        self._popup.setModel(self._modelo_busqueda)
+        self._popup.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self._popup.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self._popup.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._popup.verticalHeader().setVisible(False)
+        self._popup.horizontalHeader().setVisible(True)
+        self._popup.horizontalHeader().setStretchLastSection(False)
+        self._popup.setAlternatingRowColors(True)
+        self._completador.setPopup(self._popup)
         self._busqueda.setCompleter(self._completador)
 
         fila = QHBoxLayout()
@@ -92,8 +110,9 @@ class PantallaRegistrarVenta(QWidget):
         self._tabla.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._tabla.verticalHeader().setVisible(False)
-        self._tabla.horizontalHeader().setStretchLastSection(True)
+        self._tabla.horizontalHeader().setStretchLastSection(False)
         self._tabla.setMinimumHeight(240)
+        self._tabla.setWordWrap(False)
         interior.addWidget(self._tabla, 1)
 
         self._estado_vacio = QLabel("Todavía no agregaste productos.")
@@ -121,12 +140,12 @@ class PantallaRegistrarVenta(QWidget):
 
         self._timer_busqueda = QTimer(self)
         self._timer_busqueda.setSingleShot(True)
-        self._timer_busqueda.setInterval(250)
+        self._timer_busqueda.setInterval(150)
         self._timer_busqueda.timeout.connect(self._buscar)
 
         self._busqueda.textEdited.connect(self._al_editar)
-        self._busqueda.returnPressed.connect(self._agregar_item)
-        self._completador.activated.connect(self._elegir_resultado)
+        self._busqueda.returnPressed.connect(self._enter_busqueda)
+        self._completador.activated.connect(self._elegir_indice)
 
         self._crear_atajo("Ctrl+F", self._enfocar_busqueda)
         self._crear_atajo("Ctrl+Return", self._agregar_item)
@@ -146,6 +165,13 @@ class PantallaRegistrarVenta(QWidget):
         self._producto = None
         self._timer_busqueda.start()
 
+    def _enter_busqueda(self):
+        # Si el popup del completador está visible, deja que QCompleter seleccione.
+        popup = self._completador.popup()
+        if popup is not None and popup.isVisible():
+            return
+        self._agregar_item()
+
     def _buscar(self):
         if self._product_service is None:
             return
@@ -155,24 +181,68 @@ class PantallaRegistrarVenta(QWidget):
             if consulta
             else []
         )
-        self._resultados = {producto.name: producto for producto in resultados}
-        self._completador_modelo.setStringList(list(self._resultados))
+        self._resultados = list(resultados)
+        self._modelo_busqueda.removeRows(0, self._modelo_busqueda.rowCount())
+        for producto in self._resultados:
+            fila = [
+                QStandardItem(str(producto.name or "")),
+                QStandardItem(str(getattr(producto, "supplier", "") or "")),
+                self._item_numerico(self._fmt_precio(getattr(producto, "supplier_price", None))),
+                self._item_numerico(self._fmt_precio(getattr(producto, "selling_price", None))),
+                QStandardItem(str(getattr(producto, "list_date", "") or "")),
+            ]
+            fila[0].setData(producto)
+            for item in fila:
+                item.setToolTip(str(producto.name or ""))
+            self._modelo_busqueda.appendRow(fila)
+            aplicar_alerta_fila(
+                self._modelo_busqueda,
+                self._modelo_busqueda.rowCount() - 1,
+                getattr(producto, "list_date", None),
+                len(COLUMNAS_BUSQUEDA),
+            )
+        self._ajustar_columnas_busqueda()
         if consulta and resultados and self._busqueda.hasFocus():
             self._completador.complete()
 
-    def _elegir_resultado(self, nombre):
-        self._producto = self._resultados.get(nombre)
-        self._busqueda.setText(nombre)
-        self._cantidad.setFocus()
-        self._cantidad.selectAll()
+    def _ajustar_columnas_busqueda(self):
+        ancho = max(self._busqueda.width(), 700)
+        self._popup.setMinimumWidth(ancho)
+        self._popup.setMinimumHeight(min(240, 38 + 30 * max(len(self._resultados), 1)))
+        ajustar_columnas_producto(
+            self._popup,
+            pesos={0: 52, 1: 16, 2: 12, 3: 12, 4: 8},
+            fijos={4: 96},
+        )
+
+    def _elegir_indice(self, indice):
+        fila = indice.row() if hasattr(indice, "row") else -1
+        if 0 <= fila < len(self._resultados):
+            self._producto = self._resultados[fila]
+            self._busqueda.setText(self._producto.name)
+            self._cantidad.setFocus()
+            self._cantidad.selectAll()
+            return
+        # compat: si vino texto
+        if isinstance(indice, str):
+            for producto in self._resultados:
+                if producto.name == indice:
+                    self._producto = producto
+                    self._busqueda.setText(producto.name)
+                    self._cantidad.setFocus()
+                    self._cantidad.selectAll()
+                    return
 
     def _producto_elegido(self):
         """Devuelve el producto elegido o el primer resultado de la busqueda."""
         if self._producto is None:
             nombre = self._busqueda.text().strip()
-            self._producto = self._resultados.get(nombre)
+            for producto in self._resultados:
+                if producto.name == nombre:
+                    self._producto = producto
+                    break
         if self._producto is None and self._resultados:
-            self._producto = next(iter(self._resultados.values()))
+            self._producto = self._resultados[0]
         return self._producto
 
     def _leer_cantidad(self):
@@ -200,8 +270,8 @@ class PantallaRegistrarVenta(QWidget):
 
         # Se limpia la busqueda para no agregar el mismo producto por error.
         self._producto = None
-        self._resultados = {}
-        self._completador_modelo.setStringList([])
+        self._resultados = []
+        self._modelo_busqueda.removeRows(0, self._modelo_busqueda.rowCount())
         self._busqueda.clear()
         self._cantidad.setText("1")
         self._busqueda.setFocus()
@@ -218,16 +288,47 @@ class PantallaRegistrarVenta(QWidget):
                 self._item_numerico(f"{producto.unit_price:.2f}"),
                 self._item_numerico(f"{subtotal:.2f}"),
             ]
+            for item in fila:
+                item.setToolTip(str(producto.name or ""))
             self._modelo.appendRow(fila)
+            aplicar_alerta_fila(
+                self._modelo,
+                self._modelo.rowCount() - 1,
+                getattr(producto, "list_date", None),
+                len(COLUMNAS),
+            )
         self._total.setText(f"Total: $ {total:.2f}")
         self._estado_vacio.setVisible(not self._items)
         self._tabla.setVisible(bool(self._items))
+        self._ajustar_columnas_items()
+
+    def _ajustar_columnas_items(self):
+        ajustar_columnas_producto(
+            self._tabla,
+            pesos={0: 50, 1: 10, 2: 20, 3: 20},
+            fijos={1: 90},
+        )
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        self._ajustar_columnas_items()
+        if self._resultados:
+            self._ajustar_columnas_busqueda()
 
     @staticmethod
     def _item_numerico(texto):
         item = QStandardItem(texto)
         item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         return item
+
+    @staticmethod
+    def _fmt_precio(valor):
+        if valor is None or valor == "":
+            return ""
+        try:
+            return f"{Decimal(str(valor)):.2f}"
+        except Exception:
+            return str(valor)
 
     def _registrar_venta(self):
         if not self._items:
