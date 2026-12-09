@@ -194,6 +194,7 @@ Límites:
 - 2026-12-07 — Pantallas Historial de ventas, Crear Boleta y Comparar mercados en PySide6 (issue #34): `QTableView`, búsqueda SQL, detalle de items y eliminación vía `SaleService`; exportación de boleta a PDF; orden y filtro por proveedor vía `ProductService`: 111 tests.
 - 2026-12-08 — Diálogo de Configuración en PySide6 y eliminación de Tkinter/CustomTkinter (issue #35): `main.py` abre solo PySide6, `requirements.txt` y `Ferreteria.spec` sin Tk, `scripts/medir_rendimiento.py` portado a Qt: 111 tests.
 - 2026-12-08 — Empaquetado PyInstaller `--onedir` para PySide6 (issue #36): `qt_theme.qss` incluido en `datas`, base y backups junto al `.exe`, `BUILD.md` con pasos y checklist: 114 tests.
+- 2026-12-08 — Docs §13: reglas nuevas UI Qt (sidebar/contraste/logos/margen por lista) y issues ajustados/creados (#29,#32-#34,#47-#51).
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 
@@ -225,7 +226,7 @@ Estado: completa en la rama. Las 9 pantallas y el diálogo de Configuración ya 
 - Se hace con un único PR desde `migracion-pyside6` hacia `main`.
 
 **Diseño (centralizado en un solo archivo de tema; sin colores sueltos en las vistas)**
-- Barra lateral izquierda colapsable: angosta por defecto (solo íconos con tooltip), se expande al pasar el mouse con animación suave y se superpone al contenido sin empujarlo. La pestaña activa va resaltada en azul también en modo angosto.
+- Barra lateral izquierda colapsable: angosta por defecto (solo íconos con tooltip), se expande al pasar el mouse con animación suave y DESPLAZA el contenido (no se superpone). La pestaña activa va resaltada en azul también en modo angosto.
 - Orden: Registrar Venta, Productos, Faltantes, Reportes, Registrar Gasto, Historial de ventas, Cargar Lista, Crear Boleta, Comparar mercados.
 - Oscuro por defecto, intercambiable a claro. Barra lateral oscura; contenido en gris muy claro con tarjetas blancas de esquinas redondeadas y sombra suave.
 - Una sola tipografía, tamaños consistentes, buen espaciado. Paleta corta: azul principal, grises, verde éxito, rojo error.
@@ -239,4 +240,12 @@ Estado: completa en la rama. Las 9 pantallas y el diálogo de Configuración ya 
 - Con la ventana visible y sin bloquear la interfaz, se crean de a una (`QTimer.singleShot`): Productos, Reportes, Registrar Gasto y Faltantes.
 - Historial de ventas, Cargar Lista, Crear Boleta y Comparar mercados se crean al entrar por primera vez a la pestaña.
 - Toda pantalla creada se reutiliza; nunca se vuelve a crear. `openpyxl`/`xlrd` se importan solo al entrar a Cargar Lista.
+
+**REGLAS NUEVAS (prevalecen sobre reglas anteriores de §13)**
+- Tablas: la columna "Producto" ocupa ~50% del ancho; el resto se reparte (Cantidad angosta, luego precios, subtotal, etc.). El nombre completo debe leerse siempre: salto de línea o tooltip, nunca cortarlo sin alternativa. Un único helper compartido en `presentation` (reutilizado en 3+ pantallas). Aplica a Venta, Faltantes, Historial, Comparar mercados y futuras. Recalcular columnas al terminar de redimensionar/animar, no por frame.
+- Colores en el archivo de tema, con tokens `texto_secundario` y `rojo_alerta`. Oscuro: gris más claro; claro: gris más oscuro. Contraste mínimo 4.5:1 verificado numéricamente (partida: oscuro #A9B4C6, claro #4B5563, rojo oscuro #F87171, rojo claro #DC2626). Aplica a encabezados, placeholders y etiquetas secundarias.
+- Alerta de antigüedad (Registrar Venta): producto con `list_date` de más de 61 días (`hoy - list_date`, estrictamente mayor) se muestra en rojo en búsqueda e ítems agregados. `list_date` vacía/inválida: color normal.
+- Barra lateral: DESPLAZA el contenido (no se superpone). Expande tras ~120 ms de hover y colapsa ~200 ms después de salir (evita parpadeo al cruzar íconos). Animación de ancho, sin recrear widgets.
+- Cabecera común en todas las pestañas con los 4 logos de `src/recursos`: `otto.jpeg`, `noesys.jpeg`, `logo.jpeg`, `logoIvan.png` (ese orden), ~44 px de alto. Cargar UNA vez y cachear (QPixmap compartido, escalado suave). Fondo claro redondeado para que los JPEG se vean bien en modo oscuro. Rutas con pathlib relativas al archivo, compatibles con PyInstaller. No modificar originales.
+- Moneda: se elimina el tipo de cambio USD de la app. Margen ya no global: porcentaje por lista, 60 por defecto (`selling_price = supplier_price * (1 + margen/100)`, equivalente al 160 anterior).
 
