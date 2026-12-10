@@ -13,8 +13,8 @@ from src.presentation.qt_theme import colores
 
 DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
 
-_MARGEN_SUP = 22
-_MARGEN_INF = 48
+_MARGEN_SUP = 26
+_MARGEN_INF = 54
 _MARGEN_X = 8
 
 
@@ -92,7 +92,7 @@ class GraficoSemanal(QWidget):
         paso = area.width() / max(len(dias_barra), 1)
         ancho_barra = min(paso * 0.55, 70)
         fuente_monto = QFont(painter.font())
-        fuente_monto.setPixelSize(12)
+        fuente_monto.setPixelSize(14)
         fuente_monto.setBold(True)
 
         for indice, dia in enumerate(dias_barra):

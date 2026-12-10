@@ -22,7 +22,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.presentation.qt_table_helpers import ajustar_columnas_producto
+from src.presentation.qt_table_helpers import (
+    ajustar_columnas_producto,
+    encabezados_mayusculas,
+)
 from src.presentation.qt_weekly_chart import GraficoSemanal
 
 MAX_DISPLAY = 200
@@ -100,8 +103,6 @@ class PantallaHistorialVentas(QWidget):
         interior.addLayout(fila)
 
         self._grafico = GraficoSemanal()
-        self._grafico.setMinimumHeight(160)
-        self._grafico.setMaximumHeight(200)
         interior.addWidget(self._grafico)
         return tarjeta
 
@@ -170,6 +171,7 @@ class PantallaHistorialVentas(QWidget):
 
         self._modelo_ventas = QStandardItemModel(0, len(COLUMNAS_VENTAS), self)
         self._modelo_ventas.setHorizontalHeaderLabels(COLUMNAS_VENTAS)
+        encabezados_mayusculas(self._modelo_ventas)
         self._tabla_ventas = QTableView()
         self._tabla_ventas.setModel(self._modelo_ventas)
         self._tabla_ventas.setAlternatingRowColors(True)
@@ -202,6 +204,7 @@ class PantallaHistorialVentas(QWidget):
 
         self._modelo_items = QStandardItemModel(0, len(COLUMNAS_ITEMS), self)
         self._modelo_items.setHorizontalHeaderLabels(COLUMNAS_ITEMS)
+        encabezados_mayusculas(self._modelo_items)
         self._tabla_items = QTableView()
         self._tabla_items.setModel(self._modelo_items)
         self._tabla_items.setAlternatingRowColors(True)
@@ -314,6 +317,15 @@ class PantallaHistorialVentas(QWidget):
     def resizeEvent(self, evento):
         super().resizeEvent(evento)
         self._ajustar_columnas_items()
+        self._ajustar_alto_grafico()
+
+    def _ajustar_alto_grafico(self):
+        # La gráfica ocupa ~40% del alto visible, sin bajar de un mínimo legible.
+        grafico = getattr(self, "_grafico", None)
+        if grafico is None:
+            return
+        alto = max(int(self.height() * 0.40), 220)
+        grafico.setFixedHeight(alto)
 
     @staticmethod
     def _numerico(texto):

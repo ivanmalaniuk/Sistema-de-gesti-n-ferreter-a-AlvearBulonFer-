@@ -11,6 +11,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -165,3 +166,14 @@ def test_ventana_principal_crea_pantalla_productos_real(app, servicios):
 
     assert isinstance(ventana._creadas["productos"], PantallaProductos)
     ventana.close()
+
+
+def test_encabezados_de_tabla_en_mayuscula(app, servicios):
+    vista = PantallaProductos(servicios)
+    modelo = vista._tabla.model()
+    encabezados = [
+        modelo.headerData(c, Qt.Orientation.Horizontal)
+        for c in range(modelo.columnCount())
+    ]
+    assert encabezados
+    assert all(texto == texto.upper() for texto in encabezados)

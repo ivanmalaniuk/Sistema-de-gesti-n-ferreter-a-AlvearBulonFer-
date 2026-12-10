@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.presentation.pdf_boleta import generate_boleta_pdf
+from src.presentation.qt_table_helpers import encabezados_mayusculas
 from src.presentation.qt_theme import ROJO
 
 MAX_RESULTADOS = 15
@@ -115,6 +116,7 @@ class PantallaCrearBoleta(QWidget):
 
         self._modelo_resultados = QStandardItemModel(0, len(COLUMNAS_BUSQUEDA), self)
         self._modelo_resultados.setHorizontalHeaderLabels(COLUMNAS_BUSQUEDA)
+        encabezados_mayusculas(self._modelo_resultados)
         self._tabla_resultados = QTableView()
         self._tabla_resultados.setModel(self._modelo_resultados)
         self._tabla_resultados.setAlternatingRowColors(True)
@@ -173,6 +175,7 @@ class PantallaCrearBoleta(QWidget):
 
         self._modelo_items = QStandardItemModel(0, len(COLUMNAS_ITEMS), self)
         self._modelo_items.setHorizontalHeaderLabels(COLUMNAS_ITEMS)
+        encabezados_mayusculas(self._modelo_items)
         self._tabla_items = QTableView()
         self._tabla_items.setModel(self._modelo_items)
         self._tabla_items.setAlternatingRowColors(True)

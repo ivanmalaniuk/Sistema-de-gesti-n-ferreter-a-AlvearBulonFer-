@@ -72,6 +72,16 @@ def configurar_columnas_producto(tabla, anchos):
             tabla.setColumnWidth(i, valor)
 
 
+def encabezados_mayusculas(modelo):
+    """Pone en MAYÚSCULA los títulos de columna ya cargados en el modelo."""
+    for columna in range(modelo.columnCount()):
+        actual = modelo.headerData(columna, Qt.Orientation.Horizontal)
+        if actual:
+            modelo.setHeaderData(
+                columna, Qt.Orientation.Horizontal, str(actual).upper()
+            )
+
+
 def ajustar_columnas_producto(tabla, pesos, fijos=None):
     """Reparte ancho: fijos en px, resto por pesos (suma pesos)."""
     fijos = fijos or {}

@@ -14,7 +14,7 @@ RUTA_QSS = Path(__file__).with_name("qt_theme.qss")
 
 # Unica tipografia de la app: la primera familia disponible gana.
 FAMILIAS_TIPOGRAFIA = ["Segoe UI", "Inter", "Noto Sans", "Arial"]
-TAMANIO_BASE_PX = 14
+TAMANIO_BASE_PX = 16
 
 AZUL = "#2563EB"
 AZUL_HOVER = "#1D4ED8"
@@ -27,8 +27,8 @@ OSCURO = {
     "alterna": "#172033",
     "borde": "#334155",
     "texto": "#E2E8F0",
-    "texto_suave": "#94A3B8",
-    "texto_secundario": "#A9B4C6",
+    "texto_suave": "#B4C0D2",
+    "texto_secundario": "#C8D2E0",
     "primario": AZUL,
     "primario_hover": AZUL_HOVER,
     "exito": VERDE,
@@ -38,7 +38,7 @@ OSCURO = {
     "barra_borde": "#1E293B",
     "barra_hover": "#1E293B",
     "barra_texto": "#E2E8F0",
-    "barra_texto_suave": "#64748B",
+    "barra_texto_suave": "#94A3B8",
 }
 
 CLARO = {
@@ -47,8 +47,8 @@ CLARO = {
     "alterna": "#F8FAFC",
     "borde": "#E2E8F0",
     "texto": "#0F172A",
-    "texto_suave": "#64748B",
-    "texto_secundario": "#4B5563",
+    "texto_suave": "#4B5563",
+    "texto_secundario": "#374151",
     "primario": AZUL,
     "primario_hover": AZUL_HOVER,
     "exito": VERDE,
@@ -58,7 +58,7 @@ CLARO = {
     "barra_borde": "#1E293B",
     "barra_hover": "#1E293B",
     "barra_texto": "#E2E8F0",
-    "barra_texto_suave": "#64748B",
+    "barra_texto_suave": "#94A3B8",
 }
 
 

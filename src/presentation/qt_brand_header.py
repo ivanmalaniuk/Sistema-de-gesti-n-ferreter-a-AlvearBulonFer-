@@ -10,11 +10,20 @@ from PySide6.QtGui import QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 RUTA_RECURSOS = Path(__file__).resolve().parents[1] / "recursos"
-LOGOS = ("otto.jpeg", "noesys.jpeg", "logo.jpeg", "logoIvan.png")
-ALTO_LOGO = 56
+LOGO_PRINCIPAL = "logo.jpeg"
+# logo.jpeg va primero y 25% más alto que el resto (se agranda ese, no se achican los otros).
+LOGOS = (LOGO_PRINCIPAL, "otto.jpeg", "noesys.jpeg", "logoIvan.png")
+ALTO_LOGO = 70
+ESCALA_LOGO_PRINCIPAL = 1.25
+ALTO_PRINCIPAL = round(ALTO_LOGO * ESCALA_LOGO_PRINCIPAL)
 RADIO_ESQUINA = 8
 MARGEN_V = 8
 HUECO_MINIMO = 12
+
+
+def _alto_logo(nombre):
+    """Alto en px de cada logo: el principal es más alto."""
+    return ALTO_PRINCIPAL if nombre == LOGO_PRINCIPAL else ALTO_LOGO
 
 _CACHE = None
 _CACHE_KEY = None
@@ -49,7 +58,7 @@ def _pixmaps_logo():
             if original.isNull():
                 continue
             escalado = original.scaledToHeight(
-                ALTO_LOGO, Qt.TransformationMode.SmoothTransformation
+                _alto_logo(nombre), Qt.TransformationMode.SmoothTransformation
             )
             cargados.append(_redondear(escalado, RADIO_ESQUINA))
         _CACHE = tuple(cargados)
@@ -71,7 +80,7 @@ class _ZonaLogos(QWidget):
             etiqueta.setPixmap(pixmap)
             etiqueta.setFixedSize(pixmap.size())
             self._labels.append(etiqueta)
-        self.setMinimumHeight(ALTO_LOGO)
+        self.setMinimumHeight(ALTO_PRINCIPAL)
 
     def resizeEvent(self, evento):
         super().resizeEvent(evento)
@@ -152,7 +161,7 @@ class CabeceraPagina(QFrame):
         layout.addWidget(self._zona_titulo, 1)
         layout.addWidget(self._zona_logos, 1)
 
-        self.setFixedHeight(ALTO_LOGO + MARGEN_V * 2)
+        self.setFixedHeight(ALTO_PRINCIPAL + MARGEN_V * 2)
 
     def set_titulo(self, titulo):
         self._titulo.setText(titulo)
