@@ -132,6 +132,15 @@ class PantallaProductos(QWidget):
         )
         self._precio_usd = self._agregar_campo(grilla, 4, 2, "P. USD:")
         self._venta_usd = self._agregar_campo(grilla, 5, 0, "Venta USD:")
+        # Campos USD legacy ocultos (issue #51): se conservan para compatibilidad interna.
+        for campo in (self._precio_usd, self._venta_usd):
+            campo.setText("0")
+            campo.setVisible(False)
+        for i in range(grilla.count()):
+            item = grilla.itemAt(i)
+            w = item.widget()
+            if isinstance(w, QLabel) and w.text() in ("P. USD:", "Venta USD:"):
+                w.setVisible(False)
 
         acciones = QHBoxLayout()
         acciones.setSpacing(10)
@@ -171,12 +180,8 @@ class PantallaProductos(QWidget):
         return campo
 
     def _margen(self):
-        if self._settings_service is not None:
-            try:
-                return self._settings_service.get_profit_margin() / Decimal("100")
-            except Exception:  # noqa: BLE001 - se usa el margen por defecto
-                pass
-        return MARGEN_REFERENCIA
+        # Margen por defecto 60% (issue #51: margen global eliminado)
+        return Decimal("1.60")
 
     def _auto_calcular(self, _texto=""):
         """Completa venta y unitario como referencia rapida."""

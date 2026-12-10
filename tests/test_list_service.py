@@ -144,9 +144,10 @@ class TestImportFromXLS:
         assert call.supplier == "Prov"
         assert call.list_date == date(2026, 7, 15)
         assert call.supplier_price == Decimal("100")
-        assert call.selling_price == Decimal("160.00")
-        assert call.price_usd == Decimal("0.50")
-        assert call.selling_price_usd == Decimal("0.80")
+        assert call.selling_price == Decimal("160.00")  # 100 * (1 + 60/100)
+        assert call.price_usd == Decimal("0")
+        assert call.selling_price_usd == Decimal("0")
+        assert call.margin_pct == 60
 
     def test_update_when_new_list_is_newer(self, list_service, product_repo):
         """Si existe el mismo producto con fecha anterior, se actualiza."""

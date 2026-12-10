@@ -11,10 +11,9 @@ Regla de duplicados:
   Si la lista existente es mas reciente → se conserva el precio anterior.
 
 La logica de calculo aplica:
-  selling_price = supplier_price * (profit_margin / 100)
-  price_usd = supplier_price / usd_rate
-  selling_price_usd = price_usd * (profit_margin / 100)
+  selling_price = supplier_price * (1 + margin_pct/100)
   unit_price = selling_price (por defecto unit_quantity = 1)
+  Campos USD legacy se guardan en 0.
 """
 
 from datetime import date, datetime
@@ -65,7 +64,11 @@ class ListService:
             Dict con claves: imported, updated, skipped.
         """
         result = {"imported": 0, "updated": 0, "skipped": 0}
-        margin_multiplier = profit_margin / Decimal("100")
+        margin_pct = int(profit_margin)
+        # Compat: valor viejo 160 (multiplicador 1.6) equivale a 60%
+        if margin_pct > 100:
+            margin_pct = margin_pct - 100
+        margin_multiplier = Decimal("1") + (Decimal(margin_pct) / Decimal("100"))
         total = len(rows)
 
         for i, row in enumerate(rows, 1):
@@ -90,16 +93,12 @@ class ListService:
             if supplier_price <= 0:
                 continue
 
-            # Calcular precios derivados
+            # Calcular precios derivados (margen por lista; USD legacy = 0)
             selling_price = (supplier_price * margin_multiplier).quantize(
                 PRECIO, rounding=ROUND_HALF_UP
             )
-            price_usd = (supplier_price / usd_rate).quantize(
-                PRECIO, rounding=ROUND_HALF_UP
-            )
-            selling_price_usd = (price_usd * margin_multiplier).quantize(
-                PRECIO, rounding=ROUND_HALF_UP
-            )
+            price_usd = Decimal("0")
+            selling_price_usd = Decimal("0")
             unit_quantity = 1
             unit_price = selling_price
 
@@ -124,6 +123,7 @@ class ListService:
                     existing.unit_price = unit_price
                     existing.price_usd = price_usd
                     existing.selling_price_usd = selling_price_usd
+                    existing.margin_pct = margin_pct
                     self._product_repo.update(existing)
                     result["updated"] += 1
                 else:
@@ -143,6 +143,7 @@ class ListService:
                     price_usd=price_usd,
                     selling_price_usd=selling_price_usd,
                     code=code,
+                    margin_pct=margin_pct,
                 )
                 self._product_repo.add(product)
                 result["imported"] += 1

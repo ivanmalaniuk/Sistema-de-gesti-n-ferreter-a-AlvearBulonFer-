@@ -138,5 +138,5 @@ class TestRecalculate:
         result = product_service.recalculate_from_supplier_price(p)
 
         assert result.selling_price == Decimal("320.00")
-        assert result.price_usd == Decimal("200.00")
-        assert result.selling_price_usd == Decimal("320.00")
+        assert result.price_usd == Decimal("0")
+        assert result.selling_price_usd == Decimal("0")

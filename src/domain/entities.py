@@ -41,6 +41,7 @@ class Product:
     price_usd: Decimal
     selling_price_usd: Decimal
     code: str = ''
+    margin_pct: int = 60
     id: Optional[int] = None
     created_at: Optional[datetime] = None
 

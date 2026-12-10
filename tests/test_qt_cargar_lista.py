@@ -152,7 +152,7 @@ def test_lee_xlsx_en_hilo_e_importa(app, servicios, monkeypatch, tmp_path):
     assert proveedor == "Proveedor X"
     assert fecha == date(2026, 12, 7)
     assert usd == Decimal("1500")
-    assert margen == Decimal("160")
+    assert margen == Decimal("60")
     assert archivo == "lista.xlsx"
     assert [p["name"] for p in filas] == [
         "Herramientas - Martillo",

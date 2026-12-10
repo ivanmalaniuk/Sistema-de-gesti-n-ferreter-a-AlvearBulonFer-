@@ -300,6 +300,12 @@ def init_db() -> None:
         cursor.execute("ALTER TABLE products ADD COLUMN code TEXT NOT NULL DEFAULT ''")
     except Exception:
         pass
+
+    # Margen por producto (default 60%). No borra columnas legacy USD/margen global.
+    try:
+        cursor.execute("ALTER TABLE products ADD COLUMN margin_pct INTEGER NOT NULL DEFAULT 60")
+    except Exception:
+        pass
     try:
         cursor.execute("ALTER TABLE sale_items ADD COLUMN cost_price REAL NOT NULL DEFAULT 0")
     except Exception:

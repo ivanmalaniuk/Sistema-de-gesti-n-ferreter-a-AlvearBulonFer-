@@ -33,6 +33,7 @@ CREATE TABLE products (
     price_usd INTEGER NOT NULL DEFAULT 0,
     selling_price_usd INTEGER NOT NULL DEFAULT 0,
     code TEXT NOT NULL DEFAULT '',
+    margin_pct INTEGER NOT NULL DEFAULT 60,
     created_at TEXT NOT NULL
 );
 CREATE TABLE sales (

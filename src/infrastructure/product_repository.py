@@ -31,6 +31,7 @@ def _row_to_product(row) -> Product:
         price_usd=from_cents(row["price_usd"]),
         selling_price_usd=from_cents(row["selling_price_usd"]),
         code=row["code"] if row["code"] else '',
+        margin_pct=int(row["margin_pct"]) if "margin_pct" in row.keys() and row["margin_pct"] is not None else 60,
         created_at=datetime.fromisoformat(row["created_at"])
         if row["created_at"]
         else None,
@@ -48,8 +49,8 @@ class SQLiteProductRepository(IProductRepository):
             """
             INSERT INTO products
                 (name, category, supplier, list_date, supplier_price, selling_price,
-                 unit_quantity, unit_price, price_usd, selling_price_usd, code, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 unit_quantity, unit_price, price_usd, selling_price_usd, code, margin_pct, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 product.name,
@@ -63,6 +64,7 @@ class SQLiteProductRepository(IProductRepository):
                 to_cents(product.price_usd),
                 to_cents(product.selling_price_usd),
                 product.code,
+                int(getattr(product, "margin_pct", 60) or 60),
                 now,
             ),
         )
@@ -145,7 +147,7 @@ class SQLiteProductRepository(IProductRepository):
             UPDATE products SET
                 name=?, category=?, supplier=?, list_date=?,
                 supplier_price=?, selling_price=?, unit_quantity=?,
-                unit_price=?, price_usd=?, selling_price_usd=?, code=?
+                unit_price=?, price_usd=?, selling_price_usd=?, code=?, margin_pct=?
             WHERE id=?
             """,
             (
@@ -160,6 +162,7 @@ class SQLiteProductRepository(IProductRepository):
                 to_cents(product.price_usd),
                 to_cents(product.selling_price_usd),
                 product.code,
+                int(getattr(product, "margin_pct", 60) or 60),
                 product.id,
             ),
         )

@@ -261,9 +261,10 @@ class PantallaCargarLista(QWidget):
         self._fecha.setMaximumWidth(160)
         grilla.addWidget(self._fecha, 0, 3)
 
-        grilla.addWidget(self._etiqueta("Recargo (%):"), 1, 0)
+        grilla.addWidget(self._etiqueta("Margen (%):"), 1, 0)
         self._margen = QLineEdit()
         self._margen.setMaximumWidth(120)
+        self._margen.setPlaceholderText("60")
         grilla.addWidget(self._margen, 1, 1)
 
         grilla.setColumnStretch(4, 1)
@@ -281,13 +282,7 @@ class PantallaCargarLista(QWidget):
                 self._proveedor.addItems(self._list_service.get_suppliers())
             except Exception:  # noqa: BLE001 - sin proveedores no se bloquea
                 pass
-        margen = None
-        if self._settings_service is not None:
-            try:
-                margen = self._settings_service.get_profit_margin() - 100
-            except Exception:  # noqa: BLE001 - se usa el valor por defecto
-                margen = None
-        self._margen.setText(str(margen if margen is not None else 60))
+        self._margen.setText("60")
 
     def _seleccionar_archivo(self):
         ruta, _ = QFileDialog.getOpenFileName(
@@ -344,11 +339,9 @@ class PantallaCargarLista(QWidget):
 
     def _margen_valor(self):
         try:
-            return Decimal(self._margen.text().strip()) + 100
+            return Decimal(self._margen.text().replace(",", ".").strip())
         except (InvalidOperation, ValueError):
-            if self._settings_service is not None:
-                return self._settings_service.get_profit_margin()
-            return Decimal("160")
+            return Decimal("60")
 
     def _importar(self):
         if self._hilo is not None:

@@ -4,8 +4,6 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from decimal import Decimal
-
 import pytest
 
 pytest.importorskip("PySide6")
@@ -54,10 +52,11 @@ def settings():
 def test_carga_valores_actuales(app, settings):
     dialogo = DialogoConfiguracion(settings, ProductServiceFalso([]))
 
-    assert dialogo._usd.text() == "1500"
-    assert dialogo._margen.text() == "160"
     assert dialogo._carpeta.text() == "backups"
     assert dialogo._conservar.text() == "10"
+    # USD/margen ya no se configuran en la UI
+    assert not hasattr(dialogo, "_usd")
+    assert not hasattr(dialogo, "_margen")
 
 
 def test_guardar_actualiza_configuracion(app, settings, monkeypatch):
@@ -70,7 +69,6 @@ def test_guardar_actualiza_configuracion(app, settings, monkeypatch):
 
     assert settings.get_backup_dir() == "respaldos"
     assert settings.get_backup_keep() == 5
-    assert settings.get_usd_rate() == Decimal("1500")
 
 
 def test_valor_invalido_no_guarda(app, settings, monkeypatch):
@@ -78,27 +76,11 @@ def test_valor_invalido_no_guarda(app, settings, monkeypatch):
     monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: avisos.append(a))
     dialogo = DialogoConfiguracion(settings, ProductServiceFalso([]))
 
-    dialogo._usd.setText("no-numero")
+    dialogo._conservar.setText("no-numero")
     dialogo._guardar()
 
     assert avisos
-    assert settings.get_usd_rate() == Decimal("1500")
-
-
-def test_cambio_de_tipo_de_cambio_recalcula(app, settings, monkeypatch):
-    productos = [object(), object(), object()]
-    producto_service = ProductServiceFalso(productos)
-    monkeypatch.setattr(
-        QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes
-    )
-    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
-
-    dialogo = DialogoConfiguracion(settings, producto_service)
-    dialogo._usd.setText("2000")
-    dialogo._guardar()
-
-    assert settings.get_usd_rate() == Decimal("2000")
-    assert producto_service.recalculados == productos
+    assert settings.get_backup_keep() == 10
 
 
 def test_ventana_abre_dialogo_de_configuracion(app, monkeypatch):
