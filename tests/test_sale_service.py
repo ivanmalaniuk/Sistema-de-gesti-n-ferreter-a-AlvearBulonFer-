@@ -115,3 +115,54 @@ class TestSearchSales:
 
         sale_repo.search.assert_called_once_with("martillo", 10)
         assert result == []
+
+
+class TestWeeklySummary:
+    def test_agrupa_por_dia_calcula_ganancia_y_rango(self, sale_service, sale_repo):
+        lunes = date(2026, 12, 7)
+        ventas = [
+            Sale(
+                id=1,
+                created_at=datetime(2026, 12, 7, 9, 0),
+                items=[SaleItem(make_product(), Decimal("2"), Decimal("100"), Decimal("60"))],
+            ),
+            Sale(
+                id=2,
+                created_at=datetime(2026, 12, 7, 18, 0),
+                items=[SaleItem(make_product(), Decimal("1"), Decimal("50"), Decimal("20"))],
+            ),
+            Sale(
+                id=3,
+                created_at=datetime(2026, 12, 13, 12, 0),  # domingo
+                items=[SaleItem(make_product(), Decimal("1"), Decimal("80"), Decimal("30"))],
+            ),
+        ]
+        sale_repo.get_by_date_range.return_value = ventas
+
+        resumen = sale_service.weekly_summary(lunes)
+
+        assert len(resumen) == 7
+        assert resumen[0].day == lunes
+        assert resumen[0].gross == Decimal("250")
+        assert resumen[0].cost == Decimal("140")
+        assert resumen[0].profit == Decimal("110")
+        # Día sin ventas queda en cero.
+        assert resumen[1].gross == Decimal("0")
+        assert resumen[1].profit == Decimal("0")
+        # Domingo (último) suma su venta.
+        assert resumen[6].day == date(2026, 12, 13)
+        assert resumen[6].gross == Decimal("80")
+        assert resumen[6].profit == Decimal("50")
+        # Se pidió el rango lunes -> lunes siguiente.
+        sale_repo.get_by_date_range.assert_called_once_with(
+            datetime(2026, 12, 7), datetime(2026, 12, 14)
+        )
+
+    def test_semana_sin_ventas_devuelve_siete_ceros(self, sale_service, sale_repo):
+        sale_repo.get_by_date_range.return_value = []
+
+        resumen = sale_service.weekly_summary(date(2026, 12, 7))
+
+        assert len(resumen) == 7
+        assert all(d.gross == Decimal("0") for d in resumen)
+        assert all(d.profit == Decimal("0") for d in resumen)

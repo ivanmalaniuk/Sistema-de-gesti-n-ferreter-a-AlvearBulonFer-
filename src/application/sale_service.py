@@ -9,12 +9,23 @@ Orquesta el registro de ventas:
 Nota: No hay control de stock. Solo registramos transacciones monetarias.
 """
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import List, Optional, Tuple
 
 from src.domain.entities import Sale, SaleItem
 from src.domain.interfaces import ISaleRepository, IProductRepository
+
+
+@dataclass
+class DaySales:
+    """Totales de un día para el gráfico semanal."""
+
+    day: date
+    gross: Decimal  # ingreso bruto (suma de ventas del día)
+    cost: Decimal  # costo de proveedor de lo vendido
+    profit: Decimal  # ganancia = gross - cost
 
 
 class SaleService:
@@ -90,6 +101,44 @@ class SaleService:
 
     def get_sales_by_date_range(self, start: datetime, end: datetime) -> List[Sale]:
         return self._sale_repo.get_by_date_range(start, end)
+
+    def weekly_summary(self, week_start: date) -> List[DaySales]:
+        """Totales por día de la semana que empieza en `week_start` (lunes).
+
+        Devuelve 7 entradas, de lunes a domingo. El costo de proveedor de un ítem
+        es `cost_price * quantity` (costo unitario guardado al momento de la venta).
+        """
+        start = datetime.combine(week_start, datetime.min.time())
+        end = datetime.combine(week_start + timedelta(days=7), datetime.min.time())
+        sales = self._sale_repo.get_by_date_range(start, end)
+
+        acumulado = {}
+        for sale in sales:
+            if sale.created_at is None:
+                continue
+            dia = sale.created_at.date()
+            parcial = acumulado.setdefault(
+                dia, {"gross": Decimal("0"), "cost": Decimal("0")}
+            )
+            parcial["gross"] += sale.total_amount
+            parcial["cost"] += sum(
+                (item.cost_price * item.quantity for item in sale.items),
+                Decimal("0"),
+            )
+
+        resumen = []
+        for offset in range(7):
+            dia = week_start + timedelta(days=offset)
+            parcial = acumulado.get(dia, {"gross": Decimal("0"), "cost": Decimal("0")})
+            resumen.append(
+                DaySales(
+                    day=dia,
+                    gross=parcial["gross"],
+                    cost=parcial["cost"],
+                    profit=parcial["gross"] - parcial["cost"],
+                )
+            )
+        return resumen
 
     def delete_sale(self, sale_id: int) -> None:
         self._sale_repo.delete(sale_id)
