@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from src.presentation.qt_table_helpers import (
     ajustar_columnas_producto,
     aplicar_alerta_fila,
+    encabezados_mayusculas,
 )
 
 MAX_RESULTADOS = 12
@@ -71,6 +72,7 @@ class PantallaRegistrarVenta(QWidget):
 
         self._modelo_busqueda = QStandardItemModel(0, len(COLUMNAS_BUSQUEDA), self)
         self._modelo_busqueda.setHorizontalHeaderLabels(COLUMNAS_BUSQUEDA)
+        encabezados_mayusculas(self._modelo_busqueda)
         self._completador = QCompleter(self._modelo_busqueda, self)
         self._completador.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self._completador.setCompletionColumn(0)
@@ -104,6 +106,7 @@ class PantallaRegistrarVenta(QWidget):
 
         self._modelo = QStandardItemModel(0, len(COLUMNAS), self)
         self._modelo.setHorizontalHeaderLabels(COLUMNAS)
+        encabezados_mayusculas(self._modelo)
         self._tabla = QTableView()
         self._tabla.setModel(self._modelo)
         self._tabla.setAlternatingRowColors(True)

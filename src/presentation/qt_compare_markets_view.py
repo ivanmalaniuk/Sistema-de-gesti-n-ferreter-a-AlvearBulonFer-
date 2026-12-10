@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_table_helpers import encabezados_mayusculas
 from src.presentation.qt_theme import ROJO
 
 MAX_RESULTADOS = 200
@@ -120,6 +121,7 @@ class PantallaCompararMercados(QWidget):
 
         self._modelo = QStandardItemModel(0, len(COLUMNAS), self)
         self._modelo.setHorizontalHeaderLabels(COLUMNAS)
+        encabezados_mayusculas(self._modelo)
         self._tabla = QTableView()
         self._tabla.setModel(self._modelo)
         self._tabla.setAlternatingRowColors(True)

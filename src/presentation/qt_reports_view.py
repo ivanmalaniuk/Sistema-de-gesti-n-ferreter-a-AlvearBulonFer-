@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_table_helpers import encabezados_mayusculas
+
 MESES = [
     "Enero",
     "Febrero",
@@ -99,6 +101,7 @@ class PantallaReportes(QWidget):
 
         self._modelo = QStandardItemModel(0, 2, self)
         self._modelo.setHorizontalHeaderLabels(["Indicador", "Monto"])
+        encabezados_mayusculas(self._modelo)
         self._tabla = QTableView()
         self._tabla.setModel(self._modelo)
         self._tabla.setAlternatingRowColors(True)

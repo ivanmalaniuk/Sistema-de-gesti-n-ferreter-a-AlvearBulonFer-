@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_table_helpers import encabezados_mayusculas
+
 MAX_DISPLAY = 50
 DEBOUNCE_MS = 250
 MARGEN_REFERENCIA = Decimal("1.6")
@@ -82,6 +84,7 @@ class PantallaProductos(QWidget):
 
         self._modelo = QStandardItemModel(0, len(COLUMNAS), self)
         self._modelo.setHorizontalHeaderLabels([c[0] for c in COLUMNAS])
+        encabezados_mayusculas(self._modelo)
         self._tabla = QTableView()
         self._tabla.setModel(self._modelo)
         self._tabla.setAlternatingRowColors(True)

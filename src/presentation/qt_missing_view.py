@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_table_helpers import encabezados_mayusculas
+
 MAX_RESULTADOS = 50
 
 COLUMNAS_CATALOGO = ("Artículo", "Proveedor", "Lista")
@@ -67,6 +69,7 @@ class PantallaFaltantes(QWidget):
 
         self._modelo_resultados = QStandardItemModel(0, len(COLUMNAS_CATALOGO), self)
         self._modelo_resultados.setHorizontalHeaderLabels(COLUMNAS_CATALOGO)
+        encabezados_mayusculas(self._modelo_resultados)
         self._tabla_resultados = QTableView()
         self._tabla_resultados.setModel(self._modelo_resultados)
         self._tabla_resultados.setAlternatingRowColors(True)
@@ -146,6 +149,7 @@ class PantallaFaltantes(QWidget):
 
         self._modelo_faltantes = QStandardItemModel(0, len(COLUMNAS_FALTANTES), self)
         self._modelo_faltantes.setHorizontalHeaderLabels(COLUMNAS_FALTANTES)
+        encabezados_mayusculas(self._modelo_faltantes)
         self._tabla_faltantes = QTableView()
         self._tabla_faltantes.setModel(self._modelo_faltantes)
         self._tabla_faltantes.setAlternatingRowColors(True)

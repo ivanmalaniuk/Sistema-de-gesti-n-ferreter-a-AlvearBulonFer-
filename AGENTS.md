@@ -199,6 +199,7 @@ Límites:
 - 2026-12-08 — Registrar Venta Qt: buscador tabla (proveedor/precios/fecha), debounce 150 ms, alerta roja >61 días y helper columnas (issue #49): 122 tests.
 - 2026-12-09 — USD/margen global quitados de UI; margen % por lista (default 60) y `margin_pct` por producto (migración no destructiva, probada en copia temp DB) (issue #51): 121 tests.
 - 2026-12-09 — Historial de ventas con gráfico semanal lun-sáb (barras ingreso bruto + ganancia, domingo como texto), navegación de semana y regla columna Producto en el detalle (issue #50): 127 tests.
+- 2026-12-09 — Escala visual +15% (fuente base y QSS), títulos de pantalla y logos más grandes (`logo.jpeg` primero y 25% más alto), encabezados de tablas en MAYÚSCULA, grises con más contraste en ambos temas y gráfico del Historial a ~40% del alto (issue #58): 131 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 

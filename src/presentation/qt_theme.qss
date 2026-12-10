@@ -23,12 +23,12 @@ QFrame#cabeceraLogos {
 }
 
 QLabel#tituloPantalla {
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 600;
 }
 
 QLabel#subtitulo {
-    font-size: 14px;
+    font-size: 16px;
     color: $texto_secundario;
 }
 
@@ -38,19 +38,19 @@ QLabel[rol="secundario"] {
 
 QLabel[estado="vacio"] {
     color: $texto_secundario;
-    font-size: 15px;
+    font-size: 17px;
     padding: 18px;
 }
 
 QLabel#totalVenta {
-    font-size: 22px;
+    font-size: 25px;
     font-weight: 600;
     color: $exito;
 }
 
 QLabel#montoTarjeta, QLabel#montoExito, QLabel#montoError,
 QLabel#montoPrimario {
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 600;
 }
 
@@ -97,7 +97,7 @@ QPushButton[primario="true"] {
     border: none;
     border-radius: 10px;
     padding: 14px 28px;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 600;
 }
 
@@ -111,7 +111,7 @@ QLineEdit, QComboBox {
     border: 1px solid $borde;
     border-radius: 10px;
     padding: 12px 14px;
-    font-size: 16px;
+    font-size: 18px;
     selection-background-color: $primario;
     selection-color: #FFFFFF;
     placeholder-text-color: $texto_secundario;
@@ -122,7 +122,7 @@ QLineEdit:focus, QComboBox:focus {
 }
 
 QLineEdit[busqueda="true"] {
-    font-size: 18px;
+    font-size: 21px;
     padding: 16px 18px;
     border-radius: 12px;
 }
@@ -203,5 +203,5 @@ QPushButton#botonLateral:checked {
 
 QLabel#leyendaNavegacion {
     color: $barra_texto_suave;
-    font-size: 12px;
+    font-size: 14px;
 }
