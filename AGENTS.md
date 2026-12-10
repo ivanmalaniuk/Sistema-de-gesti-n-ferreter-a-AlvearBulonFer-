@@ -73,21 +73,20 @@ Pestañas: Registrar Venta, Registrar Gasto, Productos, Reportes, Cargar Lista, 
 
 SQLite (WAL, foreign keys ON). Se crea sola en la raíz al primer arranque.
 
-- `products`: id, name, category, supplier, list_date, supplier_price, selling_price, unit_quantity (1 = unitario), unit_price, price_usd, selling_price_usd, created_at
+- `products`: id, name, category, supplier, list_date, supplier_price, selling_price, unit_quantity (1 = unitario), unit_price, price_usd, selling_price_usd (legacy, sin uso en UI), margin_pct (default 60), created_at
 - `sales`: id, total_amount, created_at
 - `sale_items`: id, sale_id→sales, product_id→products, quantity (en unidades), unit_price (al momento de la venta), subtotal
 - `expenses`: id, description, amount, date, category (Insumos, Servicios, Alquiler…), created_at
-- `settings`: key, value → `usd_rate` (default 1500), `profit_margin` (default 160), `backup_dir` (default `backups`), `backup_keep` (default 10)
+- `settings`: key, value → `usd_rate`/`profit_margin` (legacy, sin uso en UI), `backup_dir` (default `backups`), `backup_keep` (default 10)
 
 Dinero: centavos enteros (`INTEGER`) en SQLite desde issue #8; `Decimal` en pesos solo en el dominio, conversión en el límite repositorio (`src/infrastructure/cents.py`). Las bases viejas con `REAL` se migran solas al arrancar, con backup previo.
 
 **Fórmulas de precio** (al importar y al recalcular):
 ```
-selling_price     = supplier_price * (profit_margin / 100)    # 160 = margen del 60%
-price_usd         = supplier_price / usd_rate
-selling_price_usd = price_usd * (profit_margin / 100)
-unit_price        = selling_price / unit_quantity
+selling_price = supplier_price * (1 + margin_pct/100)   # margin_pct 60 = +60%
+unit_price    = selling_price / unit_quantity
 ```
+`price_usd`/`selling_price_usd` quedan en 0 (legacy, no se usan).
 
 **Importación de listas**
 - Formato simple (XLSX): col0 nombre, col1 categoría, col2 precio proveedor; con o sin encabezado.
@@ -198,6 +197,7 @@ Límites:
 - 2026-12-08 — Sidebar Qt desplaza contenido con delay hover/leave; tokens contraste tema y pulido visual básico en venta (issue #47): 117 tests.
 - 2026-12-08 — Cabecera común con 4 logos cacheados en pantallas Qt (issue #48): 119 tests.
 - 2026-12-08 — Registrar Venta Qt: buscador tabla (proveedor/precios/fecha), debounce 150 ms, alerta roja >61 días y helper columnas (issue #49): 122 tests.
+- 2026-12-09 — USD/margen global quitados de UI; margen % por lista (default 60) y `margin_pct` por producto (migración no destructiva, probada en copia temp DB) (issue #51): 121 tests.
 
 ## 12. Tareas en curso — cierre en Linux (2026-11-22)
 

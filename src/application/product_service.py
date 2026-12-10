@@ -40,9 +40,10 @@ class ProductService:
         selling_price: Decimal,
         unit_quantity: int,
         unit_price: Decimal,
-        price_usd: Decimal,
-        selling_price_usd: Decimal,
+        price_usd: Decimal = Decimal("0"),
+        selling_price_usd: Decimal = Decimal("0"),
         code: str = '',
+        margin_pct: int = 60,
     ) -> Product:
         """Crea un nuevo producto con todas las validaciones de negocio."""
         if not name or not name.strip():
@@ -66,6 +67,7 @@ class ProductService:
             price_usd=price_usd,
             selling_price_usd=selling_price_usd,
             code=code.strip(),
+            margin_pct=int(margin_pct),
         )
         return self._product_repo.add(product)
 
@@ -98,9 +100,10 @@ class ProductService:
         selling_price: Decimal,
         unit_quantity: int,
         unit_price: Decimal,
-        price_usd: Decimal,
-        selling_price_usd: Decimal,
+        price_usd: Decimal = Decimal("0"),
+        selling_price_usd: Decimal = Decimal("0"),
         code: str = '',
+        margin_pct: int = 60,
     ) -> Product:
         """Actualiza un producto existente con validaciones."""
         product = self.get_product(product_id)
@@ -124,35 +127,24 @@ class ProductService:
         product.price_usd = price_usd
         product.selling_price_usd = selling_price_usd
         product.code = code.strip()
+        product.margin_pct = int(margin_pct)
         self._product_repo.update(product)
         return product
 
     def recalculate_from_supplier_price(self, product: Product) -> Product:
         """
-        Recalcula selling_price, price_usd, selling_price_usd y unit_price
-        a partir del supplier_price actual del producto, usando el margen
-        y tipo de cambio USD configurados en SettingsService.
+        Recalcula selling_price y unit_price a partir del supplier_price
+        usando margin_pct del producto (default 60). Los campos USD quedan en 0.
         """
-        rate = self._settings.get_usd_rate()
-        margin = self._settings.get_profit_margin()
-        margin_mult = margin / Decimal("100")
+        margin_pct = int(getattr(product, "margin_pct", 60) or 60)
+        margin_mult = Decimal("1") + (Decimal(margin_pct) / Decimal("100"))
 
-        # Precio de venta = precio proveedor * margen%
         product.selling_price = (product.supplier_price * margin_mult).quantize(
             PRECIO, rounding=ROUND_HALF_UP
         )
+        product.price_usd = Decimal("0")
+        product.selling_price_usd = Decimal("0")
 
-        # Precio en USD = precio proveedor / tipo de cambio
-        product.price_usd = (product.supplier_price / rate).quantize(
-            PRECIO, rounding=ROUND_HALF_UP
-        )
-
-        # Precio venta USD = precio USD * margen%
-        product.selling_price_usd = (product.price_usd * margin_mult).quantize(
-            PRECIO, rounding=ROUND_HALF_UP
-        )
-
-        # Precio por unidad individual
         if product.unit_quantity > 1:
             product.unit_price = (
                 product.selling_price / Decimal(product.unit_quantity)

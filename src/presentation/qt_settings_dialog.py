@@ -1,12 +1,8 @@
 """Dialogo de Configuracion de la interfaz PySide6.
 
-Permite modificar el tipo de cambio USD, el margen de ganancia, la carpeta de
-backups y cuantos backups se conservan, usando SettingsService. Si el tipo de
-cambio o el margen cambian, ofrece recalcular los precios de todos los
-productos con ProductService. La vista nunca ejecuta SQL.
+Permite modificar la carpeta de backups y cuantos backups se conservan.
+La vista nunca ejecuta SQL.
 """
-
-from decimal import Decimal, InvalidOperation
 
 from PySide6.QtWidgets import (
     QDialog,
@@ -48,19 +44,6 @@ class DialogoConfiguracion(QDialog):
         formulario = QFormLayout()
         formulario.setSpacing(10)
 
-        self._usd = QLineEdit()
-        formulario.addRow("Tipo de cambio USD ($):", self._usd)
-
-        self._margen = QLineEdit()
-        formulario.addRow("Margen de ganancia (%):", self._margen)
-
-        ayuda_margen = QLabel(
-            "El margen se aplica automáticamente al cargar listas de precios."
-        )
-        ayuda_margen.setObjectName("subtitulo")
-        ayuda_margen.setWordWrap(True)
-        formulario.addRow("", ayuda_margen)
-
         self._carpeta = QLineEdit()
         formulario.addRow("Carpeta de backups:", self._carpeta)
 
@@ -90,26 +73,12 @@ class DialogoConfiguracion(QDialog):
     def _cargar_valores(self):
         if self._settings is None:
             return
-        self._usd.setText(str(self._settings.get_usd_rate()))
-        self._margen.setText(str(self._settings.get_profit_margin()))
         self._carpeta.setText(self._settings.get_backup_dir())
         self._conservar.setText(str(self._settings.get_backup_keep()))
-
-    def _leer_decimal(self, texto):
-        return Decimal(texto.replace(",", ".").strip())
 
     def _guardar(self):
         if self._settings is None:
             self.accept()
-            return
-
-        try:
-            usd = self._leer_decimal(self._usd.text())
-            margen = self._leer_decimal(self._margen.text())
-        except (InvalidOperation, ValueError):
-            QMessageBox.warning(
-                self, "Error", "Ingrese valores numéricos válidos."
-            )
             return
 
         try:
@@ -126,37 +95,11 @@ class DialogoConfiguracion(QDialog):
             return
 
         try:
-            tipo_viejo = self._settings.get_usd_rate()
-            margen_viejo = self._settings.get_profit_margin()
-            self._settings.set_usd_rate(usd)
-            self._settings.set_profit_margin(margen)
             self._settings.set_backup_dir(self._carpeta.text().strip())
             self._settings.set_backup_keep(conservar)
         except ValueError as error:
             QMessageBox.critical(self, "Error", str(error))
             return
-
-        if (usd != tipo_viejo or margen != margen_viejo) and self._product_service:
-            respuesta = QMessageBox.question(
-                self,
-                "Recalcular",
-                "¿Desea recalcular los precios de todos los productos\n"
-                "con los nuevos valores?",
-            )
-            if respuesta == QMessageBox.StandardButton.Yes:
-                recalculados = 0
-                errores = 0
-                for producto in self._product_service.get_all_products():
-                    try:
-                        self._product_service.recalculate_from_supplier_price(producto)
-                        recalculados += 1
-                    except Exception:  # noqa: BLE001 - se informa el conteo
-                        errores += 1
-                QMessageBox.information(
-                    self,
-                    "Recalculados",
-                    f"Precios recalculados: {recalculados}\nErrores: {errores}",
-                )
 
         QMessageBox.information(self, "Éxito", "Configuración guardada.")
         self.accept()
