@@ -4,7 +4,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -44,6 +44,7 @@ class SaleServiceFalso:
         self.ventas = ventas
         self.consultas = []
         self.borradas = []
+        self.semanas = []
 
     def search_sales(self, query, limit=0):
         self.consultas.append((query, limit))
@@ -51,6 +52,18 @@ class SaleServiceFalso:
             v for v in self.ventas if not query or query.lower() in (v.customer or "").lower()
         ]
         return encontradas[:limit] if limit else encontradas
+
+    def weekly_summary(self, week_start):
+        self.semanas.append(week_start)
+        return [
+            SimpleNamespace(
+                day=week_start + timedelta(days=i),
+                gross=Decimal("100"),
+                cost=Decimal("40"),
+                profit=Decimal("60"),
+            )
+            for i in range(7)
+        ]
 
     def delete_sale(self, sale_id):
         self.borradas.append(sale_id)
@@ -119,3 +132,36 @@ def test_ventana_principal_crea_pantalla_historial_real(app, servicios):
 
     assert isinstance(ventana._creadas["historial"], PantallaHistorialVentas)
     ventana.close()
+
+
+def test_grafico_carga_semana_y_navega(app, servicios):
+    vista = PantallaHistorialVentas(servicios)
+    servicio = servicios["sale_service"]
+
+    hoy = date.today()
+    inicio_actual = hoy - timedelta(days=hoy.weekday())
+    assert vista._semana_inicio == inicio_actual
+    assert servicio.semanas[-1] == inicio_actual
+    assert len(vista._grafico._dias) == 7
+    assert "Semana del" in vista._etiqueta_semana.text()
+
+    vista._cambiar_semana(-7)
+    assert vista._semana_inicio == inicio_actual - timedelta(days=7)
+    assert servicio.semanas[-1] == inicio_actual - timedelta(days=7)
+
+    vista._cambiar_semana(7)
+    vista._cambiar_semana(7)
+    assert vista._semana_inicio == inicio_actual + timedelta(days=7)
+
+    vista._ir_a_semana_actual()
+    assert vista._semana_inicio == inicio_actual
+
+
+def test_detalle_producto_tiene_tooltip_completo(app, servicios):
+    vista = PantallaHistorialVentas(servicios)
+
+    vista._tabla_ventas.selectRow(0)
+
+    item = vista._modelo_items.item(0, 0)
+    assert item.text() == "Tornillo"
+    assert item.toolTip() == "Tornillo"
