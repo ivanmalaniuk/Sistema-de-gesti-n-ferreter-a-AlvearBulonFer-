@@ -72,7 +72,7 @@ class IProductRepository(ABC):
 
     @abstractmethod
     def delete_by_supplier_and_date(self, supplier: str, list_date: date) -> int:
-        """Elimina productos de un proveedor con una fecha de lista especifica."""
+        """Elimina los productos de una lista. Conserva los que tienen ventas."""
         ...
 
 
