@@ -1,17 +1,18 @@
 """Pantalla Crear Boleta / Presupuesto de la interfaz PySide6.
 
-Busqueda de productos del catalogo, carga manual de items, edicion de
-cantidad y precio, total y exportacion a PDF. Usa ProductService y
-generate_boleta_pdf; la vista nunca ejecuta SQL.
+Busqueda de productos del catalogo (autocompletado, como Registrar Venta),
+carga manual de items, edicion de cantidad y precio, total y exportacion a PDF.
+Usa ProductService y generate_boleta_pdf; la vista nunca ejecuta SQL.
 """
 
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QStandardItem, QStandardItemModel
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCompleter,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -26,14 +27,12 @@ from PySide6.QtWidgets import (
 )
 
 from src.presentation.pdf_boleta import generate_boleta_pdf
-from src.presentation.qt_theme import ROJO
+from src.presentation.qt_table_helpers import ajustar_columnas_producto, aplicar_alerta_fila
 
 MAX_RESULTADOS = 15
-_DIAS_LISTA_VIEJA = 61
 
-COLUMNAS_BUSQUEDA = ("Producto", "Precio", "Proveedor")
+COLUMNAS_BUSQUEDA = ("Producto", "Proveedor", "Precio prov.", "Precio venta", "Fecha lista")
 COLUMNAS_ITEMS = ("Ítem", "Producto", "Cantidad", "P. Unitario", "Total")
-
 
 
 class PantallaCrearBoleta(QWidget):
@@ -44,6 +43,7 @@ class PantallaCrearBoleta(QWidget):
         self._product_service = (servicios or {}).get("product_service")
         self._items = []
         self._resultados = []
+        self._producto = None
         self._indice_edicion = None
 
         self.setObjectName("fondo")
@@ -86,54 +86,61 @@ class PantallaCrearBoleta(QWidget):
         interior.setContentsMargins(16, 12, 16, 12)
         interior.setSpacing(8)
 
+        # 1) Buscador sobre TODOS los productos cargados en las listas.
         fila = QHBoxLayout()
         fila.setSpacing(10)
-        fila.addWidget(self._etiqueta("Agregar producto:"))
+        fila.addWidget(self._etiqueta("Buscar producto:"))
         self._busqueda = QLineEdit()
         self._busqueda.setProperty("busqueda", True)
-        self._busqueda.setPlaceholderText("Buscar en el catálogo y Enter")
-        self._busqueda.returnPressed.connect(self._buscar)
+        self._busqueda.setPlaceholderText("Buscar en catálogo (todos los productos)")
         fila.addWidget(self._busqueda, 1)
-
-        self._boton_catalogo = QPushButton("Agregar seleccionado")
-        self._boton_catalogo.setEnabled(False)
-        self._boton_catalogo.clicked.connect(self._agregar_del_catalogo)
-        fila.addWidget(self._boton_catalogo)
         interior.addLayout(fila)
 
+        self._modelo_busqueda = QStandardItemModel(0, len(COLUMNAS_BUSQUEDA), self)
+        self._modelo_busqueda.setHorizontalHeaderLabels(COLUMNAS_BUSQUEDA)
+        self._completador = QCompleter(self._modelo_busqueda, self)
+        self._completador.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._completador.setCompletionColumn(0)
+        self._completador.setFilterMode(Qt.MatchFlag.MatchContains)
+        self._popup = QTableView()
+        self._popup.setModel(self._modelo_busqueda)
+        self._popup.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self._popup.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self._popup.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._popup.verticalHeader().setVisible(False)
+        self._popup.horizontalHeader().setVisible(True)
+        self._popup.horizontalHeader().setStretchLastSection(False)
+        self._popup.setAlternatingRowColors(True)
+        self._completador.setPopup(self._popup)
+        self._busqueda.setCompleter(self._completador)
+
+        self._timer_busqueda = QTimer(self)
+        self._timer_busqueda.setSingleShot(True)
+        self._timer_busqueda.setInterval(150)
+        self._timer_busqueda.timeout.connect(self._buscar)
+        self._busqueda.textEdited.connect(self._al_editar)
+        self._busqueda.returnPressed.connect(self._enter_busqueda)
+        self._completador.activated.connect(self._elegir_indice)
+
+        # 2) Entrada manual (nombre + precio + cantidad), sin consultar listas.
         fila_manual = QHBoxLayout()
         fila_manual.setSpacing(10)
-        fila_manual.addWidget(self._etiqueta("o manual:"))
-        self._manual = QLineEdit()
-        self._manual.setPlaceholderText("Nombre del producto")
-        self._manual.returnPressed.connect(self._agregar_manual)
-        fila_manual.addWidget(self._manual, 1)
-        boton_manual = QPushButton("Agregar")
+        fila_manual.addWidget(self._etiqueta("Manual:"))
+        self._manual_nombre = QLineEdit()
+        self._manual_nombre.setPlaceholderText("Nombre del producto")
+        fila_manual.addWidget(self._manual_nombre, 2)
+        self._manual_precio = QLineEdit()
+        self._manual_precio.setPlaceholderText("Precio")
+        self._manual_precio.setMaximumWidth(120)
+        fila_manual.addWidget(self._manual_precio)
+        self._manual_cantidad = QLineEdit("1")
+        self._manual_cantidad.setPlaceholderText("Cantidad")
+        self._manual_cantidad.setMaximumWidth(90)
+        fila_manual.addWidget(self._manual_cantidad)
+        boton_manual = QPushButton("Agregar manual")
         boton_manual.clicked.connect(self._agregar_manual)
         fila_manual.addWidget(boton_manual)
         interior.addLayout(fila_manual)
-
-        self._modelo_resultados = QStandardItemModel(0, len(COLUMNAS_BUSQUEDA), self)
-        self._modelo_resultados.setHorizontalHeaderLabels(COLUMNAS_BUSQUEDA)
-        self._tabla_resultados = QTableView()
-        self._tabla_resultados.setModel(self._modelo_resultados)
-        self._tabla_resultados.setAlternatingRowColors(True)
-        self._tabla_resultados.setSelectionBehavior(
-            QAbstractItemView.SelectionBehavior.SelectRows
-        )
-        self._tabla_resultados.setSelectionMode(
-            QAbstractItemView.SelectionMode.SingleSelection
-        )
-        self._tabla_resultados.setEditTriggers(
-            QAbstractItemView.EditTrigger.NoEditTriggers
-        )
-        self._tabla_resultados.verticalHeader().setVisible(False)
-        self._tabla_resultados.horizontalHeader().setStretchLastSection(True)
-        self._tabla_resultados.setMinimumHeight(140)
-        self._tabla_resultados.selectionModel().selectionChanged.connect(
-            self._al_seleccionar_resultado
-        )
-        interior.addWidget(self._tabla_resultados)
 
         self._info_busqueda = QLabel("")
         self._info_busqueda.setObjectName("subtitulo")
@@ -184,7 +191,8 @@ class PantallaCrearBoleta(QWidget):
         )
         self._tabla_items.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._tabla_items.verticalHeader().setVisible(False)
-        self._tabla_items.horizontalHeader().setStretchLastSection(True)
+        self._tabla_items.horizontalHeader().setStretchLastSection(False)
+        self._tabla_items.setWordWrap(False)
         self._tabla_items.selectionModel().selectionChanged.connect(
             self._al_seleccionar_item
         )
@@ -212,15 +220,24 @@ class PantallaCrearBoleta(QWidget):
         etiqueta.setObjectName("subtitulo")
         return etiqueta
 
-    # ---- Busqueda ----
+    # ---- Busqueda catálogo (reusa patrón de Registrar Venta) ----
+
+    def _al_editar(self, _texto):
+        self._producto = None
+        self._timer_busqueda.start()
+
+    def _enter_busqueda(self):
+        popup = self._completador.popup()
+        if popup is not None and popup.isVisible():
+            return
+        self._agregar_producto_elegido()
 
     def _buscar(self):
         if self._product_service is None:
             return
         consulta = self._busqueda.text().strip()
         self._resultados = []
-        self._modelo_resultados.removeRows(0, self._modelo_resultados.rowCount())
-        self._boton_catalogo.setEnabled(False)
+        self._modelo_busqueda.removeRows(0, self._modelo_busqueda.rowCount())
         if not consulta:
             self._info_busqueda.setText("")
             return
@@ -233,28 +250,58 @@ class PantallaCrearBoleta(QWidget):
             return
 
         self._info_busqueda.setText("")
-        limite = date.today() - timedelta(days=_DIAS_LISTA_VIEJA)
         for producto in self._resultados:
             fila = [
-                QStandardItem(producto.name),
-                self._numerico(f"$ {producto.selling_price:,.2f}"),
-                QStandardItem(producto.supplier),
+                QStandardItem(str(producto.name or "")),
+                QStandardItem(str(getattr(producto, "supplier", "") or "")),
+                self._numerico(self._fmt_precio(getattr(producto, "supplier_price", None))),
+                self._numerico(self._fmt_precio(getattr(producto, "selling_price", None))),
+                QStandardItem(str(getattr(producto, "list_date", "") or "")),
             ]
-            if producto.list_date and producto.list_date < limite:
-                for item in fila:
-                    item.setForeground(QColor(ROJO))
-            self._modelo_resultados.appendRow(fila)
+            fila[0].setData(producto)
+            for item in fila:
+                item.setToolTip(str(producto.name or ""))
+            self._modelo_busqueda.appendRow(fila)
+            aplicar_alerta_fila(
+                self._modelo_busqueda,
+                self._modelo_busqueda.rowCount() - 1,
+                getattr(producto, "list_date", None),
+                len(COLUMNAS_BUSQUEDA),
+            )
+        self._ajustar_columnas()
+        if consulta and self._resultados and self._busqueda.hasFocus():
+            self._completador.complete()
 
-    def _al_seleccionar_resultado(self, *_):
-        self._boton_catalogo.setEnabled(
-            bool(self._tabla_resultados.selectionModel().selectedRows())
-        )
-
-    def _agregar_del_catalogo(self):
-        filas = self._tabla_resultados.selectionModel().selectedRows()
-        if not filas or not (0 <= filas[0].row() < len(self._resultados)):
+    def _elegir_indice(self, indice):
+        fila = indice.row() if hasattr(indice, "row") else -1
+        if 0 <= fila < len(self._resultados):
+            self._producto = self._resultados[fila]
+            self._busqueda.setText(self._producto.name)
+            self._agregar_producto_elegido()
             return
-        producto = self._resultados[filas[0].row()]
+        if isinstance(indice, str):
+            for producto in self._resultados:
+                if producto.name == indice:
+                    self._producto = producto
+                    self._busqueda.setText(producto.name)
+                    self._agregar_producto_elegido()
+                    return
+
+    def _producto_elegido(self):
+        if self._producto is None:
+            nombre = self._busqueda.text().strip()
+            for producto in self._resultados:
+                if producto.name == nombre:
+                    self._producto = producto
+                    break
+        if self._producto is None and self._resultados:
+            self._producto = self._resultados[0]
+        return self._producto
+
+    def _agregar_producto_elegido(self):
+        producto = self._producto_elegido()
+        if producto is None:
+            return
         self._items.append(
             {
                 "name": producto.name,
@@ -263,23 +310,26 @@ class PantallaCrearBoleta(QWidget):
             }
         )
         self._busqueda.clear()
+        self._producto = None
         self._resultados = []
-        self._modelo_resultados.removeRows(0, self._modelo_resultados.rowCount())
+        self._modelo_busqueda.removeRows(0, self._modelo_busqueda.rowCount())
         self._info_busqueda.setText("")
         self._renderizar_items()
+        self._busqueda.setFocus()
 
     def _agregar_manual(self):
-        nombre = self._manual.text().strip()
+        nombre = self._manual_nombre.text().strip()
         if not nombre:
-            QMessageBox.warning(
-                self, "Advertencia", "Ingrese el nombre del producto."
-            )
+            QMessageBox.warning(self, "Advertencia", "Ingrese el nombre del producto.")
             return
-        self._items.append(
-            {"name": nombre, "qty": Decimal("1"), "unit_price": Decimal("0")}
-        )
-        self._manual.clear()
+        cantidad = self._leer_cantidad(self._manual_cantidad, Decimal("1"))
+        precio = self._leer_precio(self._manual_precio, Decimal("0"))
+        self._items.append({"name": nombre, "qty": cantidad, "unit_price": precio})
+        self._manual_nombre.clear()
+        self._manual_precio.clear()
+        self._manual_cantidad.setText("1")
         self._renderizar_items()
+        self._manual_nombre.setFocus()
 
     # ---- Items ----
 
@@ -302,6 +352,7 @@ class PantallaCrearBoleta(QWidget):
         self._boton_pdf.setEnabled(bool(self._items))
         self._tabla_items.clearSelection()
         self._limpiar_edicion()
+        self._ajustar_columnas()
 
     def _al_seleccionar_item(self, *_):
         filas = self._tabla_items.selectionModel().selectedRows()
@@ -367,9 +418,7 @@ class PantallaCrearBoleta(QWidget):
 
     def _exportar_pdf(self):
         if not self._items:
-            QMessageBox.warning(
-                self, "Advertencia", "No hay ítems en la boleta."
-            )
+            QMessageBox.warning(self, "Advertencia", "No hay ítems en la boleta.")
             return
 
         cliente = self._cliente.text().strip()
@@ -390,20 +439,43 @@ class PantallaCrearBoleta(QWidget):
             for it in self._items
         ]
         try:
-            generate_boleta_pdf(
-                ruta, items_pdf, cliente, self._fecha.text().strip()
-            )
+            generate_boleta_pdf(ruta, items_pdf, cliente, self._fecha.text().strip())
         except Exception as error:  # noqa: BLE001 - se muestra al usuario
-            QMessageBox.critical(
-                self, "Error", f"No se pudo guardar el PDF:\n{error}"
-            )
+            QMessageBox.critical(self, "Error", f"No se pudo guardar el PDF:\n{error}")
             return
         QMessageBox.information(self, "Exportado", f"Boleta guardada en:\n{ruta}")
+
+    def _ajustar_columnas(self):
+        ancho = max(self._busqueda.width(), 700)
+        self._popup.setMinimumWidth(ancho)
+        self._popup.setMinimumHeight(min(240, 38 + 30 * max(len(self._resultados), 1)))
+        ajustar_columnas_producto(
+            self._popup,
+            pesos={0: 46, 1: 18, 2: 13, 3: 13, 4: 10},
+            columna_flex=0,
+        )
+        # Total cede espacio (pedido); encabezados no se cortan.
+        ajustar_columnas_producto(
+            self._tabla_items,
+            pesos={0: 8, 1: 47, 2: 12, 3: 18, 4: 15},
+            columna_flex=4,
+        )
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        self._ajustar_columnas()
 
     @staticmethod
     def _numerico(texto):
         item = QStandardItem(texto)
-        item.setTextAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-        )
+        item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         return item
+
+    @staticmethod
+    def _fmt_precio(valor):
+        if valor is None or valor == "":
+            return ""
+        try:
+            return f"{Decimal(str(valor)):.2f}"
+        except Exception:
+            return str(valor)

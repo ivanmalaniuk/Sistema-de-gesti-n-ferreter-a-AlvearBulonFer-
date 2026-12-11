@@ -59,11 +59,9 @@ def test_agregar_desde_catalogo(app, servicios):
 
     vista._busqueda.setText("tornillo")
     vista._buscar()
-    assert vista._tabla_resultados.model().rowCount() == 1
+    assert vista._modelo_busqueda.rowCount() == 1
 
-    vista._tabla_resultados.selectRow(0)
-    assert vista._boton_catalogo.isEnabled()
-    vista._agregar_del_catalogo()
+    vista._agregar_producto_elegido()
 
     assert vista._items[0]["name"] == "Tornillo"
     assert vista._items[0]["qty"] == Decimal("1")
@@ -71,7 +69,7 @@ def test_agregar_desde_catalogo(app, servicios):
     assert vista._tabla_items.model().rowCount() == 1
     assert "16.00" in vista._total.text()
     # Se limpia la busqueda para evitar duplicados.
-    assert vista._tabla_resultados.model().rowCount() == 0
+    assert vista._modelo_busqueda.rowCount() == 0
     assert vista._busqueda.text() == ""
 
 
@@ -83,7 +81,9 @@ def test_alta_manual_edicion_y_eliminacion(app, servicios, monkeypatch):
     vista._agregar_manual()  # sin nombre
     assert avisos and vista._items == []
 
-    vista._manual.setText("Clavo")
+    vista._manual_nombre.setText("Clavo")
+    vista._manual_precio.setText("0")
+    vista._manual_cantidad.setText("1")
     vista._agregar_manual()
     assert vista._items[-1] == {
         "name": "Clavo",
@@ -126,7 +126,8 @@ def test_exportar_pdf(app, servicios, monkeypatch, tmp_path):
     vista = PantallaCrearBoleta(servicios)
     vista._cliente.setText("Juan Perez")
     vista._fecha.setText("2026-12-07")
-    vista._manual.setText("Clavo")
+    vista._manual_nombre.setText("Clavo")
+    vista._manual_precio.setText("0")
     vista._agregar_manual()
     vista._exportar_pdf()
 

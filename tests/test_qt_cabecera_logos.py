@@ -10,7 +10,14 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtWidgets import QApplication, QLabel
 
-from src.presentation.qt_brand_header import ALTO_LOGO, LOGOS, MARGEN_V, CabeceraPagina, _pixmaps_logo
+from src.presentation.qt_brand_header import (
+    ALTO_LOGO,
+    ALTO_LOGO_CENTRAL,
+    LOGOS,
+    MARGEN_V,
+    CabeceraPagina,
+    _pixmaps_logo,
+)
 from src.presentation.qt_main_window import VentanaPrincipal
 
 
@@ -24,7 +31,10 @@ def test_pixmaps_se_cachean_y_tienen_alto_esperado(app):
     dos = _pixmaps_logo()
     assert uno is dos
     assert len(uno) == len(LOGOS)
-    assert all(p.height() == ALTO_LOGO for p in uno)
+    # logo.jpeg (índice 2) es más grande; el resto usa ALTO_LOGO.
+    for i, p in enumerate(uno):
+        esperado = ALTO_LOGO_CENTRAL if LOGOS[i] == "logo.jpeg" else ALTO_LOGO
+        assert p.height() == esperado
 
 
 def test_ventana_muestra_cabecera_logos_arriba_del_contenido(app):
@@ -34,7 +44,7 @@ def test_ventana_muestra_cabecera_logos_arriba_del_contenido(app):
     cabecera = cabeceras[0]
     labels = [w for w in cabecera.findChildren(QLabel) if w.pixmap() and not w.pixmap().isNull()]
     assert len(labels) == len(LOGOS)
-    assert cabecera.height() == ALTO_LOGO + MARGEN_V * 2
+    assert cabecera.height() == ALTO_LOGO_CENTRAL + MARGEN_V * 2
     assert cabecera._titulo.text() == "Registrar Venta"
 
     # La cabecera va en la columna de contenido, arriba del stack de paginas.

@@ -1,4 +1,4 @@
-"""Pantalla Comparar mercados de la interfaz PySide6.
+"""Pantalla Comparar Proveedores de la interfaz PySide6.
 
 Busqueda de productos con filtro por proveedor y orden configurable, en una
 tabla QTableView. Las listas con mas de 61 dias se muestran en rojo. Usa
@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.presentation.qt_table_helpers import ajustar_columnas_producto
 from src.presentation.qt_theme import ROJO
 
 MAX_RESULTADOS = 200
@@ -128,7 +129,8 @@ class PantallaCompararMercados(QWidget):
         )
         self._tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._tabla.verticalHeader().setVisible(False)
-        self._tabla.horizontalHeader().setStretchLastSection(True)
+        self._tabla.horizontalHeader().setStretchLastSection(False)
+        self._tabla.setWordWrap(False)
         interior.addWidget(self._tabla)
         return tarjeta
 
@@ -214,6 +216,19 @@ class PantallaCompararMercados(QWidget):
                 for item in fila:
                     item.setForeground(QColor(ROJO))
             self._modelo.appendRow(fila)
+        self._ajustar_columnas()
+
+    def _ajustar_columnas(self):
+        # Fecha lista cede espacio (pedido); Producto mantiene buena lectura.
+        ajustar_columnas_producto(
+            self._tabla,
+            pesos={0: 28, 1: 16, 2: 14, 3: 11, 4: 11, 5: 11, 6: 9},
+            columna_flex=6,
+        )
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        self._ajustar_columnas()
 
     @staticmethod
     def _numerico(texto):

@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QStandardItem, QStandardItemModel
+from src.presentation.qt_table_helpers import ajustar_columnas_producto
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -89,7 +90,7 @@ class PantallaProductos(QWidget):
         self._tabla.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._tabla.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._tabla.verticalHeader().setVisible(False)
-        self._tabla.horizontalHeader().setStretchLastSection(True)
+        self._tabla.horizontalHeader().setStretchLastSection(False)
         for indice, (_titulo, ancho) in enumerate(COLUMNAS):
             self._tabla.setColumnWidth(indice, ancho)
         layout.addWidget(self._tabla, 1)
@@ -169,6 +170,18 @@ class PantallaProductos(QWidget):
         self._cantidad_paquete.textEdited.connect(self._auto_calcular)
         self._tabla.selectionModel().selectionChanged.connect(self._al_elegir)
         return form
+
+    def _ajustar_columnas(self):
+        # Producto flex; ninguna columna más angosta que su encabezado.
+        ajustar_columnas_producto(
+            self._tabla,
+            pesos={0: 34, 1: 13, 2: 13, 3: 10, 4: 10, 5: 8, 6: 12},
+            columna_flex=0,
+        )
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        self._ajustar_columnas()
 
     @staticmethod
     def _agregar_campo(grilla, fila, columna, etiqueta):
@@ -269,6 +282,7 @@ class PantallaProductos(QWidget):
                     self._numerico(f"${unitario:,.2f}"),
                 ]
             )
+        self._ajustar_columnas()
 
     @staticmethod
     def _numerico(texto):
