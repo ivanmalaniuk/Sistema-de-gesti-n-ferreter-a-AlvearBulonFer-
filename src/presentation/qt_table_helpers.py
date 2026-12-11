@@ -72,17 +72,54 @@ def configurar_columnas_producto(tabla, anchos):
             tabla.setColumnWidth(i, valor)
 
 
-def ajustar_columnas_producto(tabla, pesos, fijos=None):
-    """Reparte ancho: fijos en px, resto por pesos (suma pesos)."""
+def _ancho_minimo_encabezado(tabla, columna, padding=24):
+    """Ancho mínimo: texto completo del encabezado + padding (QFontMetrics)."""
+    modelo = tabla.model()
+    if modelo is None:
+        return 50
+    encabezado = str(modelo.headerData(columna, Qt.Orientation.Horizontal) or "")
+    fm = tabla.horizontalHeader().fontMetrics()
+    return fm.horizontalAdvance(encabezado) + padding
+
+
+def ajustar_columnas_producto(tabla, pesos, fijos=None, columna_flex=None):
+    """Reparte ancho por pesos/fijos sin cortar encabezados.
+
+    - Ninguna columna queda más angosta que su encabezado + padding.
+    - ``columna_flex`` (índice) recibe/cede el espacio sobrante/faltante.
+      Si no se indica, se usa la columna con mayor peso.
+    """
     fijos = fijos or {}
+    modelo = tabla.model()
+    if modelo is None:
+        return
+    columnas = modelo.columnCount()
     total = max(tabla.viewport().width(), 200)
-    fijo_total = sum(fijos.values())
-    disponible = max(total - fijo_total, 120)
-    peso_total = sum(pesos.get(i, 0) for i in range(tabla.model().columnCount()))
-    for i in range(tabla.model().columnCount()):
+    minimos = {i: _ancho_minimo_encabezado(tabla, i) for i in range(columnas)}
+
+    # Ancho base por peso/fijo.
+    fijo_total = sum(fijos.get(i, 0) for i in range(columnas))
+    disponible = max(total - fijo_total, 0)
+    peso_total = sum(pesos.get(i, 0) for i in range(columnas) if i not in fijos)
+    anchos = {}
+    for i in range(columnas):
         if i in fijos:
-            ancho = fijos[i]
+            anchos[i] = max(fijos[i], minimos[i])
         else:
             peso = pesos.get(i, 1)
-            ancho = int(disponible * (peso / peso_total)) if peso_total else 80
-        tabla.setColumnWidth(i, max(ancho, 50))
+            base = int(disponible * (peso / peso_total)) if peso_total else 80
+            anchos[i] = max(base, minimos[i])
+
+    # La columna flex absorbe el desvío para no cortar encabezados.
+    flex = columna_flex
+    if flex is None or flex not in range(columnas):
+        candidatos = [i for i in range(columnas) if i not in fijos]
+        flex = max(candidatos, key=lambda i: pesos.get(i, 0), default=0)
+
+    desvio = sum(anchos.values()) - total
+    if desvio != 0:
+        anchos[flex] = max(anchos[flex] - desvio, minimos.get(flex, 50))
+
+    # Si aún no entra (pantalla muy angosta), respeta mínimos y deja scroll.
+    for i in range(columnas):
+        tabla.setColumnWidth(i, max(anchos[i], minimos[i]))
