@@ -114,9 +114,9 @@ class PantallaHistorialVentas(QWidget):
         interior.addLayout(fila)
 
         self._grafico = GraficoSemanal()
-        # 10% menos de alto (antes 160/200)
-        self._grafico.setMinimumHeight(144)
-        self._grafico.setMaximumHeight(180)
+        # Gráfico más alto (pedido: más alto y lista con 7 filas visibles).
+        self._grafico.setMinimumHeight(260)
+        self._grafico.setMaximumHeight(320)
         interior.addWidget(self._grafico)
         return tarjeta
 
@@ -203,8 +203,8 @@ class PantallaHistorialVentas(QWidget):
         self._tabla_ventas.setColumnWidth(1, 150)
         self._tabla_ventas.setColumnWidth(3, 120)
         self._tabla_ventas.setColumnWidth(4, 80)
-        # >=10 filas visibles sin scroll interno propio (header + 10 filas aprox).
-        self._tabla_ventas.setMinimumHeight(360)
+        # 7 filas visibles (ID/ventas) sin scroll interno propio.
+        self._tabla_ventas.setMinimumHeight(252)
         self._tabla_ventas.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._tabla_ventas.selectionModel().selectionChanged.connect(
             self._al_seleccionar_venta

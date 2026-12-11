@@ -7,10 +7,21 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QPainterPath, QPixmap
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QSizePolicy
 
 RUTA_RECURSOS = Path(__file__).resolve().parents[1] / "recursos"
-LOGOS = ("otto.jpeg", "noesys.jpeg", "logo.jpeg", "logoIvan.png")
+# Orden pedido: logo.jpeg centrado, resto a la derecha.
+LOGOS = ("logo.jpeg", "otto.jpeg", "noesys.jpeg", "logoIvan.png")
+ALTO_LOGO = 56
+ALTO_LOGO_CENTRAL = 84  # logo.jpeg más grande que el resto
+RADIO_ESQUINA = 8
+MARGEN_V = 8
+HUECO_MINIMO = 12
+HUECO_LOGOS = 24
+MARGEN_DERECHO = 16
+
+_CACHE = None
+_CACHE_KEY = None
 
 
 def ruta_recurso(nombre):
@@ -22,13 +33,6 @@ def ruta_recurso(nombre):
     if candidata.exists():
         return candidata
     return RUTA_RECURSOS / nombre
-ALTO_LOGO = 56
-RADIO_ESQUINA = 8
-MARGEN_V = 8
-HUECO_MINIMO = 12
-
-_CACHE = None
-_CACHE_KEY = None
 
 
 def _redondear(pixmap, radio):
@@ -59,8 +63,9 @@ def _pixmaps_logo():
             original = QPixmap(str(ruta_recurso(nombre)))
             if original.isNull():
                 continue
+            alto = ALTO_LOGO_CENTRAL if nombre == "logo.jpeg" else ALTO_LOGO
             escalado = original.scaledToHeight(
-                ALTO_LOGO, Qt.TransformationMode.SmoothTransformation
+                alto, Qt.TransformationMode.SmoothTransformation
             )
             cargados.append(_redondear(escalado, RADIO_ESQUINA))
         _CACHE = tuple(cargados)
@@ -68,110 +73,118 @@ def _pixmaps_logo():
     return _CACHE
 
 
-class _ZonaLogos(QWidget):
-    """Zona derecha: logos con hueco igual; centro de logo.jpeg en 50% del contenido."""
+class CabeceraPagina(QFrame):
+    """Una fila: título a la izquierda y logos. logo.jpeg centrado al 50%."""
 
-    def __init__(self, parent=None):
+    def __init__(self, titulo="", parent=None):
         super().__init__(parent)
+        self.setObjectName("cabeceraLogos")
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
         self._pixmaps = _pixmaps_logo()
         self._labels = []
         self._escala = 1.0
-        self._ancla_x = None  # x global objetivo para centro de logo.jpeg
-        self._limite_izq = 0   # x global mínimo (no chocar con título)
         for pixmap in self._pixmaps:
             etiqueta = QLabel(self)
             etiqueta.setObjectName("logoCabecera")
             etiqueta.setPixmap(pixmap)
             etiqueta.setFixedSize(pixmap.size())
             self._labels.append(etiqueta)
-        self.setMinimumHeight(ALTO_LOGO)
 
-    def set_ancla(self, ancla_x_global, limite_izq_global):
-        self._ancla_x = ancla_x_global
-        self._limite_izq = limite_izq_global
-        self._reubicar()
+        self._titulo = QLabel(titulo, self)
+        self._titulo.setObjectName("tituloPantalla")
+        self._titulo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+
+        self.setFixedHeight(ALTO_LOGO_CENTRAL + MARGEN_V * 2)
 
     def resizeEvent(self, evento):
         super().resizeEvent(evento)
-        self._reubicar()
+        self._titulo.adjustSize()
+        alto_t = self._titulo.sizeHint().height()
+        self._titulo.move(24, max((self.height() - alto_t) // 2, 0))
+        self._reubicar_logos()
 
-    def _reubicar(self):
+    def showEvent(self, evento):
+        super().showEvent(evento)
+        self._titulo.adjustSize()
+        self._reubicar_logos()
+
+    def _reubicar_logos(self):
         if not self._labels:
             return
         anchos_base = [p.width() for p in self._pixmaps]
         n = len(self._labels)
-        huecos_n = max(n - 1, 1)
+        huecos = max(n - 1, 1)
+        hueco = HUECO_LOGOS
 
-        # Hueco base: igual entre logos, usando ancho disponible.
-        disponible = max(self.width(), 1)
-        total = sum(anchos_base)
-        hueco = (disponible - total) / huecos_n
+        # Escalar solo si no entra (dejando margen derecho).
+        total = sum(anchos_base) + hueco * huecos
+        ancho_util = max(self.width() - MARGEN_DERECHO, 1)
         escala = 1.0
-        if hueco < HUECO_MINIMO:
-            escala = max((disponible - HUECO_MINIMO * huecos_n) / total, 0.2)
-            anchos = [int(p.width() * escala) for p in self._pixmaps]
-            total = sum(anchos)
-            hueco = max((disponible - total) / huecos_n, 0)
-        else:
-            anchos = anchos_base
-
-        # Hueco igual entre todos los logos.
-        hueco_i = max(HUECO_MINIMO, int(round(hueco)))
-        huecos_lista = [hueco_i] * huecos_n
-
-        def _xs_con_huecos(hs):
-            res = []
-            x = 0.0
-            for i, ancho in enumerate(anchos):
-                res.append(x)
-                x += ancho + (hs[i] if i < len(hs) else 0)
-            return res
-
-        xs = _xs_con_huecos(huecos_lista)
-
-        # Desplazar para que centro de logo.jpeg (índice 2) quede en ancla global.
-        idx_logo = 2 if n > 2 else (n - 1)
-        if self._ancla_x is not None:
-            centro_actual = self.mapToGlobal(self.rect().topLeft()).x() + xs[idx_logo] + anchos[idx_logo] / 2
-            delta = self._ancla_x - centro_actual
-            xs = [v + delta for v in xs]
-
-            # No chocar con título: reducir hueco (mín 12) antes de escalar.
-            izq_global = self.mapToGlobal(self.rect().topLeft()).x() + xs[0]
-            if izq_global < self._limite_izq:
-                deficit = self._limite_izq - izq_global
-                reducible = sum(max(h - HUECO_MINIMO, 0) for h in huecos_lista)
-                if reducible >= deficit and huecos_n:
-                    quitar = deficit
-                    for i in range(huecos_n):
-                        q = min(max(huecos_lista[i] - HUECO_MINIMO, 0), quitar)
-                        huecos_lista[i] -= int(q)
-                        quitar -= q
-                    xs = _xs_con_huecos(huecos_lista)
-                    centro_actual = self.mapToGlobal(self.rect().topLeft()).x() + xs[idx_logo] + anchos[idx_logo] / 2
-                    delta = self._ancla_x - centro_actual
-                    xs = [v + delta for v in xs]
-                else:
-                    hueco = HUECO_MINIMO
-                    ancho_total_min = sum(p.width() for p in self._pixmaps) + HUECO_MINIMO * huecos_n
-                    disponible_real = max(disponible - HUECO_MINIMO * huecos_n, 100)
-                    escala = min(escala, max(disponible_real / max(sum(p.width() for p in self._pixmaps), 1), 0.2))
-                    anchos = [int(p.width() * escala) for p in self._pixmaps]
-                    huecos_lista = [HUECO_MINIMO] * huecos_n
-                    xs = _xs_con_huecos(huecos_lista)
-                    centro_actual = self.mapToGlobal(self.rect().topLeft()).x() + xs[idx_logo] + anchos[idx_logo] / 2
-                    delta = self._ancla_x - centro_actual
-                    xs = [v + delta for v in xs]
-
+        if total > ancho_util:
+            hueco = HUECO_MINIMO
+            total = sum(anchos_base) + hueco * huecos
+            escala = min(1.0, max((ancho_util - hueco * huecos) / max(sum(anchos_base), 1), 0.2))
+        anchos = [max(int(w * escala), 1) for w in anchos_base]
         self._escala = escala
+
+        # logo.jpeg primero, centrado al 50% horizontal de la cabecera.
+        idx_logo = 0
+        centro_objetivo = self.width() / 2
+        x_logo = centro_objetivo - anchos[idx_logo] / 2
+        xs = [0.0] * n
+        xs[idx_logo] = x_logo
+        # Resto a la derecha, mismo hueco.
+        x = x_logo + anchos[idx_logo] + hueco
+        for i in range(n):
+            if i == idx_logo:
+                continue
+            xs[i] = x
+            x += anchos[i] + hueco
+
+        # No tocar borde derecho: compactar hueco/escala si hace falta.
+        der = xs[-1] + anchos[-1]
+        limite_der = self.width() - MARGEN_DERECHO
+        if der > limite_der:
+            exceso = der - limite_der
+            # Primero reducir hueco.
+            reducible = max((hueco - HUECO_MINIMO) * huecos, 0)
+            if reducible > 0:
+                hueco2 = max(HUECO_MINIMO, hueco - exceso / huecos)
+                x = x_logo + anchos[idx_logo] + hueco2
+                for i in range(n):
+                    if i == idx_logo:
+                        continue
+                    xs[i] = x
+                    x += anchos[i] + hueco2
+                der = xs[-1] + anchos[-1]
+                exceso = max(der - limite_der, 0)
+                hueco = hueco2
+            if exceso > 0:
+                # Escalar manteniendo logo centrado.
+                ancho_der = (xs[-1] + anchos[-1]) - x_logo
+                escala2 = max((ancho_der - exceso) / max(ancho_der, 1), 0.2)
+                anchos = [max(int(w * escala2), 1) for w in anchos]
+                self._escala = escala * escala2
+                x_logo = centro_objetivo - anchos[idx_logo] / 2
+                xs[idx_logo] = x_logo
+                x = x_logo + anchos[idx_logo] + hueco
+                for i in range(n):
+                    if i == idx_logo:
+                        continue
+                    xs[i] = x
+                    x += anchos[i] + hueco
+
+        # Evitar tapar título (solo si choca): prioridad mantener centrado pedido.
+        limite_izq = self._titulo.geometry().right() + HUECO_MINIMO
+        if xs and xs[idx_logo] < limite_izq:
+            xs = [v + (limite_izq - xs[idx_logo]) for v in xs]
+
         alto_zona = self.height()
-        # Normalizar a enteros con hueco igual exacto.
-        base = int(round(xs[0]))
-        x = base
         for i, (etiqueta, pixmap) in enumerate(zip(self._labels, self._pixmaps)):
             ancho = anchos[i]
             alto = max(int(pixmap.height() * escala), 1)
-            if abs(escala - 1.0) < 0.01:
+            if abs(self._escala - 1.0) < 0.01:
                 etiqueta.setPixmap(pixmap)
                 etiqueta.setFixedSize(pixmap.size())
             else:
@@ -185,85 +198,30 @@ class _ZonaLogos(QWidget):
                 )
                 etiqueta.setFixedSize(ancho, alto)
             y = max((alto_zona - etiqueta.height()) // 2, 0)
-            etiqueta.move(x, y)
-            x += etiqueta.width() + (huecos_lista[i] if i < len(huecos_lista) else 0)
+            etiqueta.move(int(round(xs[i])), y)
+
+    def set_titulo(self, titulo):
+        self._titulo.setText(titulo)
+        self._titulo.adjustSize()
+        self._reubicar_logos()
 
     def metricas(self):
-        """Posiciones x inicio/fin de cada logo visible (para verificación)."""
+        """Métricas de layout para verificación por script."""
         datos = []
         for etiqueta in self._labels:
             datos.append((etiqueta.x(), etiqueta.x() + etiqueta.width()))
         huecos = [datos[i + 1][0] - datos[i][1] for i in range(len(datos) - 1)]
-        return {"logos": datos, "huecos": huecos, "escala": self._escala}
-
-
-class CabeceraPagina(QFrame):
-    """Una fila: título a la izquierda y logos a la derecha (50/50).
-
-    El centro de logo.jpeg queda en el 50% del ancho del contenido.
-    """
-
-    def __init__(self, titulo="", parent=None):
-        super().__init__(parent)
-        self.setObjectName("cabeceraLogos")
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, MARGEN_V, 0, MARGEN_V)
-        layout.setSpacing(0)
-
-        self._zona_titulo = QWidget(self)
-        titulo_layout = QHBoxLayout(self._zona_titulo)
-        titulo_layout.setContentsMargins(24, 0, 12, 0)
-        titulo_layout.setSpacing(0)
-        self._titulo = QLabel(titulo, self._zona_titulo)
-        self._titulo.setObjectName("tituloPantalla")
-        self._titulo.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
-        titulo_layout.addWidget(self._titulo)
-        titulo_layout.addStretch(1)
-
-        self._zona_logos = _ZonaLogos(self)
-
-        layout.addWidget(self._zona_titulo, 1)
-        layout.addWidget(self._zona_logos, 1)
-
-        self.setFixedHeight(ALTO_LOGO + MARGEN_V * 2)
-
-    def resizeEvent(self, evento):
-        super().resizeEvent(evento)
-        self._actualizar_ancla_logos()
-
-    def showEvent(self, evento):
-        super().showEvent(evento)
-        self._actualizar_ancla_logos()
-
-    def _actualizar_ancla_logos(self):
-        # 50% del ancho del área de contenido (esta cabecera).
-        ancla = self.mapToGlobal(self.rect().topLeft()).x() + self.width() / 2
-        # límite izquierdo: borde derecho del título + margen mínimo.
-        limite = self._zona_titulo.mapToGlobal(self._zona_titulo.rect().topRight()).x() + HUECO_MINIMO
-        self._zona_logos.set_ancla(ancla, limite)
-
-    def set_titulo(self, titulo):
-        self._titulo.setText(titulo)
-
-    def metricas(self):
-        """Métricas de layout para verificación por script."""
-        m = self._zona_logos.metricas()
-        offset = self._zona_logos.x()
-        logos = [(x + offset, x2 + offset) for x, x2 in m["logos"]]
-        huecos = [b[0] - a[1] for a, b in zip(logos, logos[1:])]
         centro_logo = None
-        # logo.jpeg es índice 2 (otto,noesys,logo,logoIvan)
-        if len(logos) > 2:
-            centro_logo = (logos[2][0] + logos[2][1]) / 2
+        # logo.jpeg es el primero
+        if datos:
+            centro_logo = (datos[0][0] + datos[0][1]) / 2
         return {
             "ancho": self.width(),
             "alto": self.height(),
             "centro_logo": centro_logo,
-            "inicio_logos": logos[0][0] if logos else 0,
-            "fin_logos": logos[-1][1] if logos else 0,
-            "logos": logos,
+            "inicio_logos": datos[0][0] if datos else 0,
+            "fin_logos": datos[-1][1] if datos else 0,
+            "logos": datos,
             "huecos": huecos,
-            "escala": m["escala"],
+            "escala": self._escala,
         }

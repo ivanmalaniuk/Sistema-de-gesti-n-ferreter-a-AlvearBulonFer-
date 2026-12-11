@@ -18,7 +18,15 @@ ID_APP_WINDOWS = "AlvearBulonFer.Ferreteria"
 
 
 def _icono_app():
-    return QIcon(str(ruta_recurso("ferreterialogo.png")))
+    # .ico para Windows/barra de tareas (pedido explícito).
+    ico = ruta_recurso("ferreterialogo.ico")
+    png = ruta_recurso("ferreterialogo.png")
+    icon = QIcon(str(ico))
+    if icon.isNull() and png.exists():
+        icon = QIcon(str(png))
+    elif png.exists():
+        icon.addFile(str(png))
+    return icon
 
 
 def _configurar_appid_windows():
