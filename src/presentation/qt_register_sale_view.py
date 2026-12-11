@@ -303,10 +303,11 @@ class PantallaRegistrarVenta(QWidget):
         self._ajustar_columnas_items()
 
     def _ajustar_columnas_items(self):
+        # Producto es la columna flex (cede espacio; encabezados vecinos no se cortan).
         ajustar_columnas_producto(
             self._tabla,
-            pesos={0: 50, 1: 10, 2: 20, 3: 20},
-            fijos={1: 90},
+            pesos={0: 48, 1: 12, 2: 20, 3: 20},
+            columna_flex=0,
         )
 
     def resizeEvent(self, evento):

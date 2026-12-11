@@ -180,9 +180,11 @@ def test_fecha_invalida_no_se_marca_roja_y_columnas_busqueda(app):
     esperado = color_alerta_lista(_tema_oscuro()).name().lower()
     assert vista._modelo_busqueda.item(0, 0).foreground().color().name().lower() != esperado
     assert vista._modelo_busqueda.item(1, 0).foreground().color().name().lower() != esperado
-    # producto ocupa ~50%
+    # producto ocupa ~50% y ninguna columna corta su encabezado
     vista._ajustar_columnas_busqueda()
     ancho_producto = vista._popup.columnWidth(0)
     ancho_fecha = vista._popup.columnWidth(4)
-    assert ancho_producto >= 280
-    assert ancho_fecha == 96
+    ancho_total = sum(vista._popup.columnWidth(i) for i in range(vista._modelo_busqueda.columnCount()))
+    assert ancho_producto >= int(ancho_total * 0.40)
+    from src.presentation.qt_table_helpers import _ancho_minimo_encabezado
+    assert ancho_fecha >= _ancho_minimo_encabezado(vista._popup, 4)

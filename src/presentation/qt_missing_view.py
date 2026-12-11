@@ -5,6 +5,7 @@ ProductService y MissingItemService. La vista nunca ejecuta SQL.
 """
 
 from PySide6.QtGui import QStandardItem, QStandardItemModel
+from src.presentation.qt_table_helpers import ajustar_columnas_producto
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
@@ -80,7 +81,7 @@ class PantallaFaltantes(QWidget):
             QAbstractItemView.EditTrigger.NoEditTriggers
         )
         self._tabla_resultados.verticalHeader().setVisible(False)
-        self._tabla_resultados.horizontalHeader().setStretchLastSection(True)
+        self._tabla_resultados.horizontalHeader().setStretchLastSection(False)
         self._tabla_resultados.setMinimumHeight(150)
         interior.addWidget(self._tabla_resultados)
 
@@ -140,6 +141,7 @@ class PantallaFaltantes(QWidget):
         cabecera.addStretch(1)
         self._boton_eliminar = QPushButton("Eliminar seleccionado")
         self._boton_eliminar.setEnabled(False)
+        self._ajustar_columnas()
         self._boton_eliminar.clicked.connect(self._eliminar)
         cabecera.addWidget(self._boton_eliminar)
         interior.addLayout(cabecera)
@@ -159,7 +161,7 @@ class PantallaFaltantes(QWidget):
             QAbstractItemView.EditTrigger.NoEditTriggers
         )
         self._tabla_faltantes.verticalHeader().setVisible(False)
-        self._tabla_faltantes.horizontalHeader().setStretchLastSection(True)
+        self._tabla_faltantes.horizontalHeader().setStretchLastSection(False)
         interior.addWidget(self._tabla_faltantes, 1)
 
         self._tabla_faltantes.selectionModel().selectionChanged.connect(
@@ -167,6 +169,16 @@ class PantallaFaltantes(QWidget):
         )
         return tarjeta
 
+
+    def _ajustar_columnas(self):
+        if hasattr(self, '_tabla_resultados'):
+            ajustar_columnas_producto(self._tabla_resultados, pesos={0: 55, 1: 25, 2: 20}, columna_flex=0)
+        if hasattr(self, '_tabla_faltantes'):
+            ajustar_columnas_producto(self._tabla_faltantes, pesos={0: 45, 1: 20, 2: 20, 3: 15}, columna_flex=0)
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        self._ajustar_columnas()
     @staticmethod
     def _etiqueta(texto):
         etiqueta = QLabel(texto)
@@ -269,6 +281,7 @@ class PantallaFaltantes(QWidget):
             "No hay artículos faltantes registrados." if not self._faltantes else ""
         )
         self._boton_eliminar.setEnabled(False)
+        self._ajustar_columnas()
 
     def _eliminar(self):
         filas = self._tabla_faltantes.selectionModel().selectedRows()
