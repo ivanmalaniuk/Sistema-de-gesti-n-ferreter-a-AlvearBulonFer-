@@ -16,6 +16,7 @@ pytest.importorskip("PySide6")
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from src.domain.entities import UploadedList
 from src.presentation.qt_load_list_view import (
     PantallaCargarLista,
     parsear_filas,
@@ -25,9 +26,19 @@ from src.presentation.qt_load_list_view import (
 class ListServiceFalso:
     def __init__(self):
         self.importados = []
+        self.listas = []
+        self.eliminadas = []
 
     def get_suppliers(self):
         return ["Proveedor A"]
+
+    def get_uploaded_lists(self):
+        return list(self.listas)
+
+    def delete_uploaded_list(self, list_id):
+        self.eliminadas.append(list_id)
+        self.listas = [lista for lista in self.listas if lista.id != list_id]
+        return 7
 
     def import_from_xls_rows(
         self,
@@ -173,6 +184,85 @@ def test_importar_sin_archivo_avisa(app, servicios, monkeypatch):
 
     assert avisos
     assert servicios["list_service"].importados == []
+
+
+def test_muestra_listas_cargadas_con_fecha_y_rojo_si_son_viejas(app, servicios):
+    from datetime import timedelta
+
+    from src.presentation.qt_table_helpers import _tema_oscuro, color_alerta_lista
+
+    hoy = date.today()
+    servicios["list_service"].listas = [
+        UploadedList(
+            filename="junio.xls",
+            supplier="FGP",
+            list_date=hoy - timedelta(days=90),
+            id=1,
+        ),
+        UploadedList(
+            filename="diciembre.xlsx",
+            supplier="GMG",
+            list_date=hoy - timedelta(days=5),
+            id=2,
+        ),
+    ]
+
+    vista = PantallaCargarLista(servicios)
+    modelo = vista._tabla_listas.model()
+
+    # Mas reciente primero, con la fecha de la lista (no la de carga).
+    assert modelo.rowCount() == 2
+    assert modelo.item(0, 0).text() == "GMG"
+    assert modelo.item(0, 1).text() == (hoy - timedelta(days=5)).isoformat()
+    assert modelo.item(0, 2).text() == "diciembre.xlsx"
+    assert modelo.item(1, 0).text() == "FGP"
+    # La lista de mas de 61 dias va en rojo.
+    alerta = color_alerta_lista(_tema_oscuro())
+    assert modelo.item(1, 0).foreground().color() == alerta
+    assert modelo.item(1, 2).foreground().color() == alerta
+    assert modelo.item(0, 0).foreground().color() != alerta
+
+
+def test_eliminar_lista_seleccionada(app, servicios, monkeypatch):
+    hoy = date.today()
+    servicio = servicios["list_service"]
+    servicio.listas = [
+        UploadedList(filename="a.xlsx", supplier="FGP", list_date=hoy, id=5)
+    ]
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes
+    )
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+
+    vista = PantallaCargarLista(servicios)
+    assert not vista._boton_eliminar_lista.isEnabled()
+
+    vista._tabla_listas.selectRow(0)
+    assert vista._boton_eliminar_lista.isEnabled()
+
+    vista._boton_eliminar_lista.click()
+
+    assert servicio.eliminadas == [5]
+    assert vista._tabla_listas.model().rowCount() == 0
+    assert not vista._boton_eliminar_lista.isEnabled()
+
+
+def test_eliminar_lista_cancelado_no_borra(app, servicios, monkeypatch):
+    hoy = date.today()
+    servicio = servicios["list_service"]
+    servicio.listas = [
+        UploadedList(filename="a.xlsx", supplier="FGP", list_date=hoy, id=5)
+    ]
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No
+    )
+
+    vista = PantallaCargarLista(servicios)
+    vista._tabla_listas.selectRow(0)
+    vista._boton_eliminar_lista.click()
+
+    assert servicio.eliminadas == []
+    assert vista._tabla_listas.model().rowCount() == 1
 
 
 def test_ventana_principal_crea_pantalla_cargar_real(app, servicios):

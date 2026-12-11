@@ -2,7 +2,7 @@
 
 > Leer este archivo completo al iniciar la sesión. Es la fuente de verdad del proyecto.
 > `CONTEXT.md` es documentación histórica para humanos: NO leerlo salvo que se pida. Si difieren, manda este archivo.
-> Última actualización: 2026-12-09
+> Última actualización: 2026-12-10
 
 ## 1. Qué es
 
@@ -174,6 +174,7 @@ Límites:
 - 2026-12-08 — UI Qt: reglas §13, sidebar que desplaza, cabecera con 4 logos, buscador venta con alerta >61 días (issues #47-#49). 122 tests.
 - 2026-12-09 — Margen por lista (default 60) y `margin_pct` por producto; sin USD/margen global en UI (issue #51). Historial con gráfico semanal (issue #50). 127 tests.
 - 2026-12-10 — Ajustes UI: mínimos de columnas por encabezado, historial con scroll/gráfico -10%, cabecera con centro de `logo.jpeg` al 50%, Crear Boleta con buscador global+manual, ícono app y arranque maximizado (issue #60). 127 tests.
+- 2026-12-10 — Cargar Lista: tabla de listas ya cargadas (proveedor, fecha de lista, archivo) con fila roja si la lista supera los 61 días y botón Eliminar Lista que borra lista + productos (conserva los ya vendidos) (issue #62). 131 tests.
 
 ## 12. Pendientes chicos
 

@@ -8,8 +8,10 @@ solo al leer el archivo. La vista nunca ejecuta SQL.
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from PySide6.QtCore import QObject, QThread, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QComboBox,
     QFileDialog,
     QFrame,
@@ -20,9 +22,14 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QTableView,
     QVBoxLayout,
     QWidget,
 )
+
+from src.presentation.qt_table_helpers import ajustar_columnas_producto, aplicar_alerta_fila
+
+COLUMNAS_LISTAS = ["Proveedor", "Fecha lista", "Archivo"]
 
 
 def leer_archivo(ruta):
@@ -223,7 +230,130 @@ class PantallaCargarLista(QWidget):
         self._boton_importar.setEnabled(False)
         self._boton_importar.clicked.connect(self._importar)
         layout.addWidget(self._boton_importar)
-        layout.addStretch(1)
+        layout.addWidget(self._construir_listas(), 1)
+
+    def _construir_listas(self):
+        tarjeta = QFrame()
+        tarjeta.setObjectName("tarjeta")
+        interior = QVBoxLayout(tarjeta)
+        interior.setContentsMargins(16, 12, 16, 12)
+        interior.setSpacing(8)
+
+        cabecera = QHBoxLayout()
+        cabecera.addWidget(self._etiqueta("Listas ya cargadas:"))
+        cabecera.addStretch(1)
+        self._boton_eliminar_lista = QPushButton("Eliminar Lista")
+        self._boton_eliminar_lista.setEnabled(False)
+        self._boton_eliminar_lista.clicked.connect(self._eliminar_lista)
+        cabecera.addWidget(self._boton_eliminar_lista)
+        interior.addLayout(cabecera)
+
+        self._modelo_listas = QStandardItemModel(0, len(COLUMNAS_LISTAS), self)
+        self._modelo_listas.setHorizontalHeaderLabels(COLUMNAS_LISTAS)
+        self._tabla_listas = QTableView()
+        self._tabla_listas.setModel(self._modelo_listas)
+        self._tabla_listas.setAlternatingRowColors(True)
+        self._tabla_listas.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows
+        )
+        self._tabla_listas.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
+        )
+        self._tabla_listas.setEditTriggers(
+            QAbstractItemView.EditTrigger.NoEditTriggers
+        )
+        self._tabla_listas.verticalHeader().setVisible(False)
+        self._tabla_listas.horizontalHeader().setStretchLastSection(False)
+        self._tabla_listas.setMinimumHeight(150)
+        interior.addWidget(self._tabla_listas, 1)
+
+        self._tabla_listas.selectionModel().selectionChanged.connect(
+            self._habilitar_eliminar_lista
+        )
+        return tarjeta
+
+    def _cargar_listas(self):
+        """Muestra las listas ya cargadas, de la fecha de lista mas nueva a la mas vieja."""
+        self._modelo_listas.removeRows(0, self._modelo_listas.rowCount())
+        if self._list_service is None:
+            return
+        try:
+            listas = sorted(
+                self._list_service.get_uploaded_lists(),
+                key=lambda lista: lista.list_date,
+                reverse=True,
+            )
+        except Exception:  # noqa: BLE001 - sin listas no se bloquea la pantalla
+            return
+        for lista in listas:
+            fecha = lista.list_date.isoformat() if lista.list_date else ""
+            items = [
+                QStandardItem(lista.supplier),
+                QStandardItem(fecha),
+                QStandardItem(lista.filename),
+            ]
+            items[0].setData(lista.id, Qt.ItemDataRole.UserRole)
+            items[0].setToolTip(lista.supplier)
+            items[1].setToolTip(fecha)
+            items[2].setToolTip(lista.filename)
+            self._modelo_listas.appendRow(items)
+            aplicar_alerta_fila(
+                self._modelo_listas,
+                self._modelo_listas.rowCount() - 1,
+                lista.list_date,
+                len(COLUMNAS_LISTAS),
+            )
+        self._habilitar_eliminar_lista()
+
+    def _lista_seleccionada(self):
+        """Devuelve (id, proveedor, fecha) de la lista elegida, o None."""
+        filas = self._tabla_listas.selectionModel().selectedRows()
+        if not filas:
+            return None
+        fila = filas[0].row()
+        id_lista = self._modelo_listas.item(fila, 0).data(Qt.ItemDataRole.UserRole)
+        return (
+            id_lista,
+            self._modelo_listas.item(fila, 0).text(),
+            self._modelo_listas.item(fila, 1).text(),
+        )
+
+    def _habilitar_eliminar_lista(self, *_):
+        self._boton_eliminar_lista.setEnabled(self._lista_seleccionada() is not None)
+
+    def _eliminar_lista(self):
+        elegida = self._lista_seleccionada()
+        if elegida is None or self._list_service is None:
+            return
+        id_lista, proveedor, fecha = elegida
+        respuesta = QMessageBox.question(
+            self,
+            "Eliminar lista",
+            f"¿Eliminar la lista {proveedor} del {fecha}?\n"
+            "Se borran todos sus productos (los ya vendidos se conservan).",
+        )
+        if respuesta != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            borrados = self._list_service.delete_uploaded_list(id_lista)
+        except Exception as error:  # noqa: BLE001 - se muestra al usuario
+            QMessageBox.critical(
+                self, "Error", f"No se pudo eliminar la lista:\n{error}"
+            )
+            return
+        self._cargar_listas()
+        QMessageBox.information(
+            self,
+            "Lista eliminada",
+            f"Se eliminaron {borrados} productos de la lista {proveedor} del {fecha}.",
+        )
+
+    def _ajustar_columnas(self):
+        ajustar_columnas_producto(self._tabla_listas, pesos={0: 30, 1: 15, 2: 55})
+
+    def resizeEvent(self, evento):
+        super().resizeEvent(evento)
+        self._ajustar_columnas()
 
     def _construir_archivo(self):
         tarjeta = QFrame()
@@ -283,6 +413,7 @@ class PantallaCargarLista(QWidget):
             except Exception:  # noqa: BLE001 - sin proveedores no se bloquea
                 pass
         self._margen.setText("60")
+        self._cargar_listas()
 
     def _seleccionar_archivo(self):
         ruta, _ = QFileDialog.getOpenFileName(
@@ -405,6 +536,7 @@ class PantallaCargarLista(QWidget):
         self._archivo_label.setText("Ningun archivo seleccionado")
         self._resumen.setText("Seleccione un archivo Excel para comenzar")
         self._boton_importar.setEnabled(False)
+        self._cargar_listas()
 
     def _lanzar(self, trabajador, texto):
         self._barra.setVisible(True)

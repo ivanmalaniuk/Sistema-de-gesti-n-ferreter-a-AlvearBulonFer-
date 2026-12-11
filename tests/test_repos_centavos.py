@@ -171,6 +171,43 @@ def test_gasto_importe_exacto_se_conserva(tmp_path, monkeypatch):
     assert from_cents(to_cents(leido.amount)) == leido.amount
 
 
+def test_borrar_lista_conserva_productos_vendidos(tmp_path, monkeypatch):
+    """Borrar una lista no rompe el historial: los productos vendidos quedan."""
+    ruta = _crear_base(tmp_path)
+    monkeypatch.setattr(modulo_productos, "get_connection", lambda: _conexion(ruta))
+    monkeypatch.setattr(modulo_ventas, "get_connection", lambda: _conexion(ruta))
+    repo = SQLiteProductRepository()
+
+    vendido = repo.add(_producto(Decimal("8.00")))
+    sin_venta = Product(
+        name="Clavo",
+        category="Fijaciones",
+        supplier="Prov",
+        list_date=date(2026, 7, 1),
+        supplier_price=Decimal("1.00"),
+        selling_price=Decimal("2.00"),
+        unit_quantity=1,
+        unit_price=Decimal("2.00"),
+        price_usd=Decimal("0"),
+        selling_price_usd=Decimal("0"),
+    )
+    sin_venta = repo.add(sin_venta)
+
+    item = SaleItem(
+        product=vendido,
+        quantity=Decimal("1"),
+        unit_price=Decimal("10.10"),
+        cost_price=Decimal("8.00"),
+    )
+    SQLiteSaleRepository(product_repo=None).add(Sale(items=[item]))
+
+    borrados = repo.delete_by_supplier_and_date("Prov", date(2026, 7, 1))
+
+    assert borrados == 1
+    assert repo.get_by_id(sin_venta.id) is None
+    assert repo.get_by_id(vendido.id) is not None
+
+
 def test_venta_subtotal_fraccionario_consistente_en_centavos(tmp_path, monkeypatch):
     ruta = _crear_base(tmp_path)
     monkeypatch.setattr(modulo_productos, "get_connection", lambda: _conexion(ruta))

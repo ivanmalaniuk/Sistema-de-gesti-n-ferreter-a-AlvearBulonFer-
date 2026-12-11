@@ -186,10 +186,12 @@ class SQLiteProductRepository(IProductRepository):
         return deleted
 
     def delete_by_supplier_and_date(self, supplier: str, list_date: date) -> int:
+        """Borra los productos de una lista. Conserva los que tienen ventas."""
         conn = get_connection()
         cursor = conn.cursor()
         cursor.execute(
-            "DELETE FROM products WHERE supplier = ? AND list_date = ?",
+            "DELETE FROM products WHERE supplier = ? AND list_date = ? "
+            "AND id NOT IN (SELECT product_id FROM sale_items)",
             (supplier, list_date.isoformat()),
         )
         deleted = cursor.rowcount
