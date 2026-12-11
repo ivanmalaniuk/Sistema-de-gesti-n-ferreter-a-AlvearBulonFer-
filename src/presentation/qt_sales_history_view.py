@@ -51,7 +51,18 @@ class PantallaHistorialVentas(QWidget):
         self._cargar_grafico()
 
     def _construir_ui(self):
-        layout = QVBoxLayout(self)
+        from PySide6.QtWidgets import QScrollArea
+
+        raiz = QVBoxLayout(self)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        contenido = QWidget()
+        contenido.setObjectName("fondo")
+        layout = QVBoxLayout(contenido)
         layout.setContentsMargins(32, 12, 32, 32)
         layout.setSpacing(12)
 
@@ -63,6 +74,9 @@ class PantallaHistorialVentas(QWidget):
         etiqueta.setObjectName("subtitulo")
         layout.addWidget(etiqueta)
         layout.addWidget(self._construir_tabla_items())
+
+        scroll.setWidget(contenido)
+        raiz.addWidget(scroll)
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -100,8 +114,9 @@ class PantallaHistorialVentas(QWidget):
         interior.addLayout(fila)
 
         self._grafico = GraficoSemanal()
-        self._grafico.setMinimumHeight(160)
-        self._grafico.setMaximumHeight(200)
+        # 10% menos de alto (antes 160/200)
+        self._grafico.setMinimumHeight(144)
+        self._grafico.setMaximumHeight(180)
         interior.addWidget(self._grafico)
         return tarjeta
 
@@ -188,6 +203,9 @@ class PantallaHistorialVentas(QWidget):
         self._tabla_ventas.setColumnWidth(1, 150)
         self._tabla_ventas.setColumnWidth(3, 120)
         self._tabla_ventas.setColumnWidth(4, 80)
+        # >=10 filas visibles sin scroll interno propio (header + 10 filas aprox).
+        self._tabla_ventas.setMinimumHeight(360)
+        self._tabla_ventas.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._tabla_ventas.selectionModel().selectionChanged.connect(
             self._al_seleccionar_venta
         )

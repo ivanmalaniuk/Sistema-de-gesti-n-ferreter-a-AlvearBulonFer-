@@ -6,7 +6,7 @@ de pantallas por etapas:
 1. Antes de mostrar la ventana solo existe Registrar Venta.
 2. Con la ventana visible, y de a una, se crean Productos, Reportes,
    Registrar Gasto y Faltantes (QTimer.singleShot, sin bloquear).
-3. Historial de ventas, Cargar Lista, Crear Boleta y Comparar mercados
+3. Historial de ventas, Cargar Lista, Crear Boleta y Comparar Proveedores
    se crean la primera vez que se entra a la pestana.
 
 Toda pantalla creada se reutiliza; nunca se vuelve a crear.
@@ -59,7 +59,7 @@ PANTALLAS = {
     "historial": ("Historial de ventas", "historial.svg"),
     "cargar": ("Cargar Lista", "cargar.svg"),
     "boleta": ("Crear Boleta", "boleta.svg"),
-    "mercados": ("Comparar mercados", "mercados.svg"),
+    "mercados": ("Comparar Proveedores", "mercados.svg"),
 }
 
 # Orden de la barra lateral: las pestanas mas usadas arriba.
