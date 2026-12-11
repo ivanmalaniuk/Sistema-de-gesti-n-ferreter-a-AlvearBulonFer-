@@ -51,5 +51,7 @@ def ejecutar(servicios, backup_on_close=None) -> int:
 
     ventana = VentanaPrincipal(servicios)
     ventana.setWindowIcon(app.windowIcon())
-    ventana.show()
+    ventana.resize(1280, 720)  # tamaño al restaurar (no al arrancar)
+    ventana.setMinimumSize(1000, 600)
+    ventana.showMaximized()
     return app.exec()
