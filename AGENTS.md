@@ -2,7 +2,7 @@
 
 > Leer este archivo completo al iniciar la sesión. Es la fuente de verdad del proyecto.
 > `CONTEXT.md` es documentación histórica para humanos: NO leerlo salvo que se pida. Si difieren, manda este archivo.
-> Última actualización: 2026-12-11
+> Última actualización: 2026-12-12
 
 ## 1. Qué es
 
@@ -176,7 +176,8 @@ Límites:
 - 2026-12-10 — Ajustes UI: mínimos de columnas por encabezado, historial con scroll/gráfico -10%, cabecera con centro de `logo.jpeg` al 50%, Crear Boleta con buscador global+manual, ícono app y arranque maximizado (issue #60). 127 tests.
 - 2026-12-10 — Cabecera: orden `logo.jpeg`, `otto.jpeg`, `noesys.jpeg`, `logoIvan.png`, logo centrado al 50% (±1 px), hueco igual y margen derecho garantizado (se achica el grupo si la ventana es angosta) (issue #64). 132 tests.
 - 2026-12-10 — Cargar Lista: tabla de listas ya cargadas (proveedor, fecha de lista, archivo) con fila roja si la lista supera los 61 días y botón Eliminar Lista que borra lista + productos (conserva los ya vendidos) (issue #62). 131 tests.
-- 2026-12-11 — Demo: `scripts/demo.py` con datos inventados en base aparte, `FERRETERIA_DB` y backup omitido en modo demo (issue #66). 133 tests (2 fallos previos de la cabecera sin `noesys.jpeg`).
+- 2026-12-11 — Demo: `scripts/demo.py` con datos inventados en base aparte, `FERRETERIA_DB` y backup omitido en modo demo (issue #66). 133 tests.
+- 2026-12-12 — Registrar Venta: botón "Quitar ítem" y tecla Supr (tabla enfocada) quitan la fila seleccionada, recalculan el total y pasan la selección a la vecina (issue #68). 135 tests.
 
 ## 12. Pendientes chicos
 
