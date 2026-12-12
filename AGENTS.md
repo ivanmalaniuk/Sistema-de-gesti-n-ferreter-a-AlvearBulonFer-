@@ -2,7 +2,7 @@
 
 > Leer este archivo completo al iniciar la sesión. Es la fuente de verdad del proyecto.
 > `CONTEXT.md` es documentación histórica para humanos: NO leerlo salvo que se pida. Si difieren, manda este archivo.
-> Última actualización: 2026-12-10
+> Última actualización: 2026-12-11
 
 ## 1. Qué es
 
@@ -176,6 +176,7 @@ Límites:
 - 2026-12-10 — Ajustes UI: mínimos de columnas por encabezado, historial con scroll/gráfico -10%, cabecera con centro de `logo.jpeg` al 50%, Crear Boleta con buscador global+manual, ícono app y arranque maximizado (issue #60). 127 tests.
 - 2026-12-10 — Cabecera: orden `logo.jpeg`, `otto.jpeg`, `noesys.jpeg`, `logoIvan.png`, logo centrado al 50% (±1 px), hueco igual y margen derecho garantizado (se achica el grupo si la ventana es angosta) (issue #64). 132 tests.
 - 2026-12-10 — Cargar Lista: tabla de listas ya cargadas (proveedor, fecha de lista, archivo) con fila roja si la lista supera los 61 días y botón Eliminar Lista que borra lista + productos (conserva los ya vendidos) (issue #62). 131 tests.
+- 2026-12-11 — Demo: `scripts/demo.py` con datos inventados en base aparte, `FERRETERIA_DB` y backup omitido en modo demo (issue #66). 133 tests (2 fallos previos de la cabecera sin `noesys.jpeg`).
 
 ## 12. Pendientes chicos
 
@@ -224,3 +225,10 @@ Estado: completa en la rama. Las 9 pantallas y Configuración son PySide6; `main
 - Cabecera común en todas las pestañas: título izq + 4 logos der (`logo.jpeg`, `otto.jpeg`, `noesys.jpeg`, `logoIvan.png`, orden fijo; no listar carpeta). Centro de `logo.jpeg` (±1 px) en el 50% del ancho del contenido; los otros 3 van a su derecha con hueco igual y margen derecho (nunca tocan el borde). 56 px alto, esquinas redondeadas, carga cacheada, rutas pathlib/PyInstaller. `ferreterialogo.*` es ícono de app, NO va en la cabecera. No modificar las imágenes originales.
 - Moneda: se elimina el tipo de cambio USD de la app. Margen ya no global: porcentaje por lista, 60 por defecto (`selling_price = supplier_price * (1 + margen/100)`, equivalente al 160 anterior).
 
+
+## 14. Demo para video
+
+Datos 100% inventados en `demo/`: `python scripts/demo.py crear | ejecutar | verificar | limpiar`.
+`ejecutar` define `FERRETERIA_DB` y en modo demo se omite el backup automático al cerrar.
+Nunca toca la base real: solo calcula su SHA-256 como archivo de control.
+`limpiar` borra `demo/` y deja todo como estaba; grabar el video entre `crear` y `limpiar`.
