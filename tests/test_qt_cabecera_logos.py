@@ -14,6 +14,7 @@ from src.presentation.qt_brand_header import (
     ALTO_LOGO,
     ALTO_LOGO_CENTRAL,
     LOGOS,
+    MARGEN_DERECHO,
     MARGEN_V,
     CabeceraPagina,
     _pixmaps_logo,
@@ -35,6 +36,28 @@ def test_pixmaps_se_cachean_y_tienen_alto_esperado(app):
     for i, p in enumerate(uno):
         esperado = ALTO_LOGO_CENTRAL if LOGOS[i] == "logo.jpeg" else ALTO_LOGO
         assert p.height() == esperado
+
+
+def test_logos_orden_centrado_huecos_y_margen_derecho(app):
+    """logo.jpeg centrado al 50% (±1px), resto a la derecha, hueco igual y margen."""
+    for ancho in (1200, 1000, 760, 520):
+        cabecera = CabeceraPagina("Registrar Venta")
+        cabecera.resize(ancho, cabecera.height())
+        cabecera.show()
+        app.processEvents()
+
+        metricas = cabecera.metricas()
+        assert len(metricas["logos"]) == len(LOGOS)
+        # Orden pedido: logo.jpeg, otto.jpeg, noesys.jpeg, logoIvan.png.
+        assert LOGOS == ("logo.jpeg", "otto.jpeg", "noesys.jpeg", "logoIvan.png")
+        # Centrado al 50% (en ventanas angostas cede para no tapar el título).
+        if ancho >= 760:
+            assert abs(metricas["centro_logo"] - ancho / 2) <= 1
+        # Nunca toca el borde derecho.
+        assert metricas["fin_logos"] <= ancho - MARGEN_DERECHO
+        # Hueco igual entre logos (redondeo de píxeles aparte).
+        assert max(metricas["huecos"]) - min(metricas["huecos"]) <= 2
+        cabecera.close()
 
 
 def test_ventana_muestra_cabecera_logos_arriba_del_contenido(app):

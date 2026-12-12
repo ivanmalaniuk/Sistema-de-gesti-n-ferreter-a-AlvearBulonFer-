@@ -180,6 +180,18 @@ class CabeceraPagina(QFrame):
         if xs and xs[idx_logo] < limite_izq:
             xs = [v + (limite_izq - xs[idx_logo]) for v in xs]
 
+        # Si el corrimiento empuja el grupo fuera del margen derecho, achicarlo.
+        der = xs[-1] + anchos[-1]
+        if der > limite_der:
+            disponible = max(limite_der - xs[0] - hueco * huecos, 1)
+            escala3 = min(1.0, disponible / max(sum(anchos), 1))
+            anchos = [max(int(w * escala3), 1) for w in anchos]
+            self._escala = self._escala * escala3
+            x = xs[0]
+            for i in range(n):
+                xs[i] = x
+                x += anchos[i] + hueco
+
         alto_zona = self.height()
         for i, (etiqueta, pixmap) in enumerate(zip(self._labels, self._pixmaps)):
             ancho = anchos[i]

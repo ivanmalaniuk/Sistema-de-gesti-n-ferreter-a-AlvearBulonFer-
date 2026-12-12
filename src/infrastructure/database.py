@@ -23,14 +23,24 @@ def _dir_datos() -> str:
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+def ruta_base() -> str:
+    """Ruta real de la base (en la raiz del proyecto o junto al .exe)."""
+    return os.path.join(_dir_datos(), "ferreteria.db")
+
+
+def ruta_bd() -> str:
+    """Ruta efectiva: FERRETERIA_DB (modo demo) o DB_PATH."""
+    return os.environ.get("FERRETERIA_DB") or DB_PATH
+
+
 # Ruta absoluta a la base de datos (en la raiz del proyecto o junto al .exe)
 DB_DIR = _dir_datos()
-DB_PATH = os.path.join(DB_DIR, "ferreteria.db")
+DB_PATH = os.environ.get("FERRETERIA_DB") or os.path.join(DB_DIR, "ferreteria.db")
 
 
 def get_connection() -> sqlite3.Connection:
     """Retorna una conexion a SQLite con configuracion basica."""
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(ruta_bd())
 
     # Las filas se comportan como diccionarios (acceso por nombre de columna)
     conn.row_factory = sqlite3.Row
@@ -175,7 +185,7 @@ def _migrar_dinero_a_centavos(conn) -> None:
 
     backup_dir, keep_last = _leer_config_backup(cursor)
     # Si el backup falla, la excepcion se propaga antes de modificar datos
-    create_backup(DB_PATH, backup_dir, keep_last)
+    create_backup(ruta_bd(), backup_dir, keep_last)
 
     # Las FK se desactivan fuera de la transaccion (dentro no tienen efecto)
     cursor.execute("PRAGMA foreign_keys=OFF")

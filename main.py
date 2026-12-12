@@ -94,7 +94,8 @@ def main():
     from src.presentation.qt_app import ejecutar
 
     servicios = _crear_servicios()
-    backup = _crear_backup_on_close(servicios["settings_service"])
+    # En modo demo (FERRETERIA_DB) no se rota el backup real al cerrar.
+    backup = None if os.environ.get("FERRETERIA_DB") else _crear_backup_on_close(servicios["settings_service"])
     sys.exit(ejecutar(servicios, backup_on_close=backup))
 
 
