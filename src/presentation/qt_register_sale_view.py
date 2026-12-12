@@ -4,7 +4,8 @@ Busqueda de producto con autocompletado tipo tabla, tabla de items y
 registro de la venta usando ProductService y SaleService. La vista nunca
 ejecuta SQL.
 
-Atajos: Ctrl+F busca, Ctrl+Enter agrega el item, F2 registra la venta.
+Atajos: Ctrl+F busca, Ctrl+Enter agrega el item, F2 registra la venta,
+Supr quita el item seleccionado (con la tabla enfocada).
 """
 
 from decimal import Decimal, InvalidOperation
@@ -99,6 +100,12 @@ class PantallaRegistrarVenta(QWidget):
         self._boton_agregar.setProperty("secundario", True)
         self._boton_agregar.clicked.connect(self._agregar_item)
         fila.addWidget(self._boton_agregar)
+        self._boton_quitar = QPushButton("Quitar ítem")
+        self._boton_quitar.setMinimumHeight(44)
+        self._boton_quitar.setProperty("secundario", True)
+        self._boton_quitar.setEnabled(False)
+        self._boton_quitar.clicked.connect(self._quitar_item)
+        fila.addWidget(self._boton_quitar)
         fila.addStretch(1)
         interior.addLayout(fila)
 
@@ -113,6 +120,9 @@ class PantallaRegistrarVenta(QWidget):
         self._tabla.horizontalHeader().setStretchLastSection(False)
         self._tabla.setMinimumHeight(240)
         self._tabla.setWordWrap(False)
+        self._tabla.selectionModel().selectionChanged.connect(
+            self._actualizar_boton_quitar
+        )
         interior.addWidget(self._tabla, 1)
 
         self._estado_vacio = QLabel("Todavía no agregaste productos.")
@@ -150,6 +160,10 @@ class PantallaRegistrarVenta(QWidget):
         self._crear_atajo("Ctrl+F", self._enfocar_busqueda)
         self._crear_atajo("Ctrl+Return", self._agregar_item)
         self._crear_atajo("F2", self._registrar_venta)
+        # Supr solo con la tabla de items enfocada.
+        self._atajo_quitar = QShortcut(QKeySequence("Del"), self._tabla)
+        self._atajo_quitar.setContext(Qt.ShortcutContext.WidgetShortcut)
+        self._atajo_quitar.activated.connect(self._quitar_item)
         self._renderizar_items()
 
     def _crear_atajo(self, secuencia, funcion):
@@ -276,6 +290,26 @@ class PantallaRegistrarVenta(QWidget):
         self._cantidad.setText("1")
         self._busqueda.setFocus()
 
+    def _quitar_item(self):
+        """Quita la fila seleccionada de la venta en curso."""
+        filas = self._tabla.selectionModel().selectedRows()
+        if not filas:
+            return
+        fila = filas[0].row()
+        if not 0 <= fila < len(self._items):
+            return
+        del self._items[fila]
+        self._renderizar_items()
+        if self._items:
+            # La selección pasa a la fila vecina.
+            self._tabla.selectRow(min(fila, len(self._items) - 1))
+        else:
+            self._tabla.clearSelection()
+        self._actualizar_boton_quitar()
+
+    def _actualizar_boton_quitar(self, *_):
+        self._boton_quitar.setEnabled(bool(self._tabla.selectionModel().selectedRows()))
+
     def _renderizar_items(self):
         self._modelo.removeRows(0, self._modelo.rowCount())
         total = Decimal("0")
@@ -301,6 +335,7 @@ class PantallaRegistrarVenta(QWidget):
         self._estado_vacio.setVisible(not self._items)
         self._tabla.setVisible(bool(self._items))
         self._ajustar_columnas_items()
+        self._actualizar_boton_quitar()
 
     def _ajustar_columnas_items(self):
         # Producto es la columna flex (cede espacio; encabezados vecinos no se cortan).

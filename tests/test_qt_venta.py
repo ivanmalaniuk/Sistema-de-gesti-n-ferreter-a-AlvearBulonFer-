@@ -188,3 +188,36 @@ def test_fecha_invalida_no_se_marca_roja_y_columnas_busqueda(app):
     assert ancho_producto >= int(ancho_total * 0.40)
     from src.presentation.qt_table_helpers import _ancho_minimo_encabezado
     assert ancho_fecha >= _ancho_minimo_encabezado(vista._popup, 4)
+
+
+def test_quitar_item_por_boton_y_supr(app, servicios):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    vista = PantallaRegistrarVenta(servicios)
+    vista.show()
+    for _id, _nombre, precio in [(1, "A", "15"), (2, "B", "5"), (3, "C", "10")]:
+        vista._producto = ProductoFalso(_id, _nombre, Decimal(precio))
+        vista._cantidad.setText("1")
+        vista._agregar_item()
+    assert vista._modelo.rowCount() == 3
+    assert not vista._boton_quitar.isEnabled()
+
+    # Quitar la 2.a fila con el boton: quedan 2 y total 25.
+    vista._tabla.selectRow(1)
+    assert vista._boton_quitar.isEnabled()
+    vista._boton_quitar.click()
+    assert vista._modelo.rowCount() == 2
+    assert [vista._modelo.item(f, 0).text() for f in range(2)] == ["A", "C"]
+    assert vista._total.text() == "Total: $ 25.00"
+
+    # Quitar con Supr con la tabla enfocada: queda 1 y total 10.
+    vista._tabla.setFocus()
+    app.processEvents()
+    vista._tabla.selectRow(0)
+    app.processEvents()
+    QTest.keyClick(vista._tabla, Qt.Key.Key_Delete)
+    app.processEvents()
+    assert vista._modelo.rowCount() == 1
+    assert vista._total.text() == "Total: $ 10.00"
+    vista.close()
