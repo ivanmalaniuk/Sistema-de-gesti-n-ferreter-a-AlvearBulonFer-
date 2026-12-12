@@ -51,6 +51,9 @@ Thumbs.db
 # Backups de la base de datos
 backups/
 
+# Datos de demo para video (nunca se versionan)
+demo/
+
 # Listas de precios (cualquier ubicación)
 *.xls
 *.xlsx

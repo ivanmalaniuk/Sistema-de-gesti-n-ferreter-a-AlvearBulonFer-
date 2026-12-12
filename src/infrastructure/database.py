@@ -29,13 +29,13 @@ def ruta_base() -> str:
 
 
 def ruta_bd() -> str:
-    """Ruta efectiva: FERRETERIA_DB (modo demo) o la base real."""
-    return os.environ.get("FERRETERIA_DB") or ruta_base()
+    """Ruta efectiva: FERRETERIA_DB (modo demo) o DB_PATH."""
+    return os.environ.get("FERRETERIA_DB") or DB_PATH
 
 
 # Ruta absoluta a la base de datos (en la raiz del proyecto o junto al .exe)
 DB_DIR = _dir_datos()
-DB_PATH = ruta_bd()
+DB_PATH = os.environ.get("FERRETERIA_DB") or os.path.join(DB_DIR, "ferreteria.db")
 
 
 def get_connection() -> sqlite3.Connection:
